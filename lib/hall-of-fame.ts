@@ -4,6 +4,7 @@
  */
 
 import { prisma } from "@/lib/db";
+import { rankToLadderLp } from "@/lib/rank-utils";
 import {
   daysAgo,
   lpGainedInWindow,
@@ -89,8 +90,12 @@ function climbFromLowInWindow(
     .filter((s) => s.queueType === queueType && s.createdAt.getTime() >= since.getTime())
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   if (inWindow.length < MIN_SNAPSHOTS_FOR_LP) return null;
-  const minLp = Math.min(...inWindow.map((s) => s.leaguePoints));
-  const latestLp = inWindow[inWindow.length - 1].leaguePoints;
+  const toLp = (s: RankSnapshotInput) =>
+    typeof s.tier === "string" && typeof s.rank === "string"
+      ? rankToLadderLp({ tier: s.tier, rank: s.rank, leaguePoints: s.leaguePoints })
+      : s.leaguePoints;
+  const minLp = Math.min(...inWindow.map(toLp));
+  const latestLp = toLp(inWindow[inWindow.length - 1]);
   const climb = latestLp - minLp;
   return climb > 0 ? climb : null;
 }
