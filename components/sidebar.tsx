@@ -6,6 +6,8 @@ import { BarChart3, Menu, Trophy, UserRound, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SyncAllButton } from "@/app/(dashboard)/players/sync-all-button";
 
+import { ThemeToggle } from "@/components/theme-toggle";
+
 type NavItem = { href: string; label: string };
 
 export const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
@@ -119,6 +121,7 @@ export function Sidebar({ mobileOpen = false, onClose, lastSyncLabel }: SidebarP
         <div className="mt-auto flex flex-col gap-2.5 rounded-xl border border-sidebar-border bg-card/60 p-3.5">
           <div className="text-xs text-muted-foreground">{lastSyncLabel}</div>
           <SyncAllButton className="w-full" />
+          <ThemeToggle />
           <Link
             href="/settings"
             onClick={onClose}
