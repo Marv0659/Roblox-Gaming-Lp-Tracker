@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { extendedParticipantFields } from "@/lib/last-hope/extended";
 import { computeLaningStats } from "@/lib/last-hope/laning";
-import { averages, reviewSummary, goalProgress, groupBy, laneVsGame, metricValue, tagSummary, type LastHopeGame } from "@/lib/last-hope/stats";
+import { averages, performanceScore, reviewSummary, goalProgress, groupBy, laneVsGame, metricValue, tagSummary, type LastHopeGame } from "@/lib/last-hope/stats";
+import { TIER_BENCHMARKS } from "@/lib/last-hope/config";
 import type { MatchDto, MatchTimelineDto, ParticipantDto } from "@/types/riot";
 
 function participant(i: number, over: Partial<ParticipantDto> = {}): ParticipantDto {
@@ -225,5 +226,33 @@ describe("Last Hope stats", () => {
     expect(r.focus).toEqual({ tag: "Died to gank", count: 2, of: 3 });
     expect(r.strength?.count).toBe(1);
     expect(r.notes.map((n) => n.note)).toEqual(["Ward river at 2:50"]);
+  });
+
+  it("scores 50 for an exactly-average game and ignores the result", () => {
+    const b = TIER_BENCHMARKS.EMERALD;
+    const avgGame = game({
+      gameDuration: 1800,
+      cs: b.csPerMin * 30,
+      visionScore: b.visionPerMin * 30,
+      deaths: b.deaths,
+      timeSpentDead: b.timeDead,
+      damageShare: 0.25,
+      killParticipation: 0.5,
+      laneCsAt10: 75,
+      laning: { csAt10: 75, csAt15: 110, csDiffAt15: 0, goldDiffAt15: 0, xpDiffAt15: 0, deathsBefore15: 1, firstItemAt: null },
+    });
+    const s = performanceScore(avgGame, b);
+    expect(s.overall).toBeCloseTo(50);
+    expect(s.grade).toBe("B");
+    expect(performanceScore({ ...avgGame, win: false }, b).overall).toBeCloseTo(50);
+  });
+
+  it("rewards a stomp and still scores without laning data", () => {
+    const b = TIER_BENCHMARKS.EMERALD;
+    const stomp = performanceScore(game({ cs: 300, deaths: 1, damageShare: 0.38, killParticipation: 0.7 }), b);
+    expect(stomp.overall).toBeGreaterThan(65);
+    const noLane = performanceScore(game({ laning: null, laneCsAt10: null }), b);
+    expect(noLane.pillars.lane).toBeNull();
+    expect(noLane.overall).toBeGreaterThan(0);
   });
 });

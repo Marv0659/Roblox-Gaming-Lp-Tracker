@@ -24,12 +24,14 @@ import {
   groupBy,
   laneVsGame,
   reviewSummary,
+  performanceScore,
+  scoreGrade,
   type GroupRow,
   type LastHopeGame,
 } from "@/lib/last-hope/stats";
 import { BackfillButton } from "./backfill-button";
 import { GoalsPanel, type GoalView } from "./goals-panel";
-import { ReviewList, TagChip, type ReviewGame } from "./review-list";
+import { ReviewList, TagChip, gradeTone, type ReviewGame } from "./review-list";
 import { TrendChart } from "./trend-chart";
 
 export const dynamic = "force-dynamic";
@@ -258,6 +260,17 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
   });
 
   const review = reviewSummary(games);
+  const scores = new Map(games.map((g) => [g.participantId, performanceScore(g, bench)]));
+  const scoreOf = (g: LastHopeGame) => scores.get(g.participantId)!;
+  const meanScore = (list: LastHopeGame[]) =>
+    list.length ? list.reduce((a, g) => a + scoreOf(g).overall, 0) / list.length : null;
+  const pillarMean = (k: "lane" | "fights" | "farm") => {
+    const v = games.map((g) => scoreOf(g).pillars[k]).filter((x): x is number => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const avgScore = meanScore(games);
+  const byScore = [...games].sort((a, b) => scoreOf(b).overall - scoreOf(a).overall);
+  const scorePoints = chrono.map((g, i) => ({ n: i + 1, value: scoreOf(g).overall, label: label(g) }));
   const reviewGames: ReviewGame[] = games.slice(0, 30).map((g) => ({
     participantId: g.participantId,
     matchRowId: g.matchRowId,
@@ -272,6 +285,13 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
       : null,
     tags: g.review?.tags ?? [],
     note: g.review?.note ?? "",
+    score: {
+      overall: scoreOf(g).overall,
+      grade: scoreOf(g).grade,
+      lane: scoreOf(g).pillars.lane,
+      fights: scoreOf(g).pillars.fights,
+      farm: scoreOf(g).pillars.farm,
+    },
   }));
 
   const solo = data.solo;
@@ -381,6 +401,71 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
         </Panel>
       </div>
 
+      <Panel aria-label="Performance score" className="flex flex-col gap-4 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <SectionTitle>Performance score</SectionTitle>
+          <span className="text-xs text-faint">
+            0–100 per game vs {tierName} · 50 = {tierName} average · win or loss does not count
+          </span>
+        </div>
+        {avgScore == null ? (
+          <p className="text-sm text-muted-foreground">No games in this filter.</p>
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-baseline gap-3">
+                <span className="font-display text-5xl font-bold leading-none tabular-nums">{Math.round(avgScore)}</span>
+                <span className={cn("rounded-md px-2 py-0.5 text-sm font-bold", gradeTone(scoreGrade(avgScore)))}>
+                  {scoreGrade(avgScore)}
+                </span>
+                <span className="text-sm text-muted-foreground">average</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ["lane", "Lane"],
+                    ["fights", "Fights"],
+                    ["farm", "Farm & vision"],
+                  ] as const
+                ).map(([k, l]) => {
+                  const v = pillarMean(k);
+                  return (
+                    <div key={k} className="flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2">
+                      <span className="text-[11px] uppercase tracking-wider text-faint">{l}</span>
+                      <span className="font-display text-xl font-bold tabular-nums">{v == null ? "—" : Math.round(v)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                In wins {fmt(meanScore(games.filter((g) => g.win)), 0)} · in losses{" "}
+                {fmt(meanScore(games.filter((g) => !g.win)), 0)}
+              </div>
+              <div className="flex flex-col gap-1 text-sm">
+                {[
+                  ["Best", byScore[0]],
+                  ["Worst", byScore[byScore.length - 1]],
+                ].map(([k, g]) => {
+                  const game = g as LastHopeGame;
+                  return (
+                    <span key={k as string}>
+                      <span className="text-faint">{k as string}:</span> {Math.round(scoreOf(game).overall)} on {game.championName}
+                      {game.opponentChampionName ? ` vs ${game.opponentChampionName}` : ""} ({game.win ? "W" : "L"},{" "}
+                      {formatShortDate(game.gameStartAt)})
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <TrendChart points={scorePoints} benchmark={50} benchmarkLabel={tierName} name="Score" decimals={0} />
+          </div>
+        )}
+        <p className="text-xs text-faint">
+          Lane (35%): CS@10, gold and CS diff at 15, deaths before 15. Fights (40%): damage share, kill participation,
+          deaths, time dead. Farm & vision (25%): CS/min, vision/min. S 80+, A 65+, B 50+, C 35+, D below.
+        </p>
+      </Panel>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Panel aria-label="Lost lane or lost game" className="flex flex-col gap-4 p-5">
           <div className="flex flex-col gap-1">
@@ -471,8 +556,7 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
 
       <GoalsPanel goals={goalViews} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <ReviewList games={reviewGames} />
+      <div className="flex flex-col gap-6">
         <Panel aria-label="Review summary" className="flex flex-col gap-4 p-5">
           <SectionTitle>What your reviews say</SectionTitle>
           {review.reviewed === 0 ? (
@@ -480,7 +564,7 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
               Review a few games and your next-game focus, strengths and notes show up here.
             </p>
           ) : (
-            <>
+            <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
               {review.focus && (
                 <div className="flex flex-col gap-1 rounded-xl border border-loss-solid/40 bg-loss-soft/40 px-3 py-2.5">
                   <Eyebrow className="text-loss">Fix next game</Eyebrow>
@@ -533,9 +617,10 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
                   </ul>
                 </div>
               )}
-            </>
+            </div>
           )}
         </Panel>
+        <ReviewList games={reviewGames} />
       </div>
 
       <p className="text-xs text-faint">

@@ -21,6 +21,24 @@ export interface ReviewGame {
   laneLine: string | null;
   tags: string[];
   note: string;
+  score: { overall: number; grade: string; lane: number | null; fights: number | null; farm: number | null };
+}
+
+export function gradeTone(grade: string): string {
+  return grade === "S" || grade === "A" ? "bg-win-soft text-win" : grade === "B" ? "bg-brand/15 text-brand" : "bg-loss-soft text-loss";
+}
+
+function ScoreBadge({ score }: { score: ReviewGame["score"] }) {
+  const part = (label: string, v: number | null) => `${label} ${v == null ? "—" : Math.round(v)}`;
+  return (
+    <span
+      className={cn("inline-flex shrink-0 items-baseline gap-1 rounded-md px-2 py-0.5 tabular-nums", gradeTone(score.grade))}
+      title={`Performance score · ${part("Lane", score.lane)} · ${part("Fights", score.fights)} · ${part("Farm & vision", score.farm)}`}
+    >
+      <span className="text-sm font-bold">{Math.round(score.overall)}</span>
+      <span className="text-[11px] font-bold">{score.grade}</span>
+    </span>
+  );
 }
 
 const TONE_CHIP: Record<TagTone, { idle: string; on: string; saved: string }> = {
@@ -90,6 +108,7 @@ function ReviewRow({ game }: { game: ReviewGame }) {
             {game.laneLine && ` · ${game.laneLine}`}
           </span>
         </div>
+        <ScoreBadge score={game.score} />
         <ResultPill win={game.win} />
         <button
           type="button"
