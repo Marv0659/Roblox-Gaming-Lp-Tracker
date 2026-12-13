@@ -23,13 +23,13 @@ import {
   goalProgress,
   groupBy,
   laneVsGame,
-  tagSummary,
+  reviewSummary,
   type GroupRow,
   type LastHopeGame,
 } from "@/lib/last-hope/stats";
 import { BackfillButton } from "./backfill-button";
 import { GoalsPanel, type GoalView } from "./goals-panel";
-import { ReviewList, type ReviewGame } from "./review-list";
+import { ReviewList, TagChip, type ReviewGame } from "./review-list";
 import { TrendChart } from "./trend-chart";
 
 export const dynamic = "force-dynamic";
@@ -257,7 +257,7 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
     };
   });
 
-  const tags = tagSummary(games);
+  const review = reviewSummary(games);
   const reviewGames: ReviewGame[] = games.slice(0, 30).map((g) => ({
     participantId: g.participantId,
     matchRowId: g.matchRowId,
@@ -334,6 +334,17 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
             }))}
           />
         </div>
+        {(review.focus || review.notes[0]) && (
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xl bg-surface-2 px-4 py-2.5 text-sm">
+            <Eyebrow>Next game</Eyebrow>
+            {review.focus && (
+              <span>
+                Fix: <span className="font-semibold text-loss">{review.focus.tag}</span>
+              </span>
+            )}
+            {review.notes[0] && <span className="text-muted-foreground">Last note: “{review.notes[0].note}”</span>}
+          </div>
+        )}
         {avg.games > 0 && avg.laningGames < avg.games && (
           <p className="text-xs text-muted-foreground">
             Laning stats cover {avg.laningGames} of {avg.games} games. Older games need &quot;Pull detail&quot;; new games get it
@@ -462,21 +473,67 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <ReviewList games={reviewGames} />
-        <Panel aria-label="Recurring mistakes" className="flex flex-col gap-3 p-5">
-          <SectionTitle>Patterns</SectionTitle>
-          {tags.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Tag a few games and your most common issues show up here.</p>
+        <Panel aria-label="Review summary" className="flex flex-col gap-4 p-5">
+          <SectionTitle>What your reviews say</SectionTitle>
+          {review.reviewed === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Review a few games and your next-game focus, strengths and notes show up here.
+            </p>
           ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {tags.map((t) => (
-                <li key={t.tag} className="flex items-center justify-between gap-3">
-                  <span>{t.tag}</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {t.count}× · {t.wins}W {t.losses}L
+            <>
+              {review.focus && (
+                <div className="flex flex-col gap-1 rounded-xl border border-loss-solid/40 bg-loss-soft/40 px-3 py-2.5">
+                  <Eyebrow className="text-loss">Fix next game</Eyebrow>
+                  <span className="text-sm font-semibold">{review.focus.tag}</span>
+                  <span className="text-xs text-muted-foreground">
+                    In {review.focus.count} of your last {review.focus.of} reviewed games
                   </span>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+              {review.strength && (
+                <div className="flex flex-col gap-1 rounded-xl border border-win-solid/40 bg-win-soft/40 px-3 py-2.5">
+                  <Eyebrow className="text-win">Keep doing</Eyebrow>
+                  <span className="text-sm font-semibold">{review.strength.tag}</span>
+                  <span className="text-xs text-muted-foreground">
+                    In {review.strength.count} of your last {review.strength.of} reviewed games
+                  </span>
+                </div>
+              )}
+              {(["negative", "positive", "neutral"] as const).map((tone) => {
+                const rows = review.tags.filter((t) => t.tone === tone);
+                if (rows.length === 0) return null;
+                return (
+                  <div key={tone} className="flex flex-col gap-1.5">
+                    <Eyebrow>{tone === "negative" ? "Mistakes" : tone === "positive" ? "Did well" : "Out of my hands"}</Eyebrow>
+                    <ul className="flex flex-col gap-1.5 text-sm">
+                      {rows.map((t) => (
+                        <li key={t.tag} className="flex items-center justify-between gap-3">
+                          <TagChip tag={t.tag} />
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {t.count}× · {t.wins}W {t.losses}L
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+              {review.notes.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <Eyebrow>Latest notes</Eyebrow>
+                  <ul className="flex flex-col gap-2">
+                    {review.notes.map((n) => (
+                      <li key={n.participantId} className="flex flex-col gap-0.5 border-l-2 border-brand/60 pl-2.5">
+                        <span className="text-sm">{n.note}</span>
+                        <span className="text-xs text-faint">
+                          {n.championName} · {n.win ? "Win" : "Loss"} · {formatShortDate(n.gameStartAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
           )}
         </Panel>
       </div>

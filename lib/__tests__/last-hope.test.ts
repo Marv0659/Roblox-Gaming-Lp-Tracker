@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extendedParticipantFields } from "@/lib/last-hope/extended";
 import { computeLaningStats } from "@/lib/last-hope/laning";
-import { averages, goalProgress, groupBy, laneVsGame, metricValue, tagSummary, type LastHopeGame } from "@/lib/last-hope/stats";
+import { averages, reviewSummary, goalProgress, groupBy, laneVsGame, metricValue, tagSummary, type LastHopeGame } from "@/lib/last-hope/stats";
 import type { MatchDto, MatchTimelineDto, ParticipantDto } from "@/types/riot";
 
 function participant(i: number, over: Partial<ParticipantDto> = {}): ParticipantDto {
@@ -211,6 +211,19 @@ describe("Last Hope stats", () => {
       game({ review: { tags: ["Died to gank"], note: null } }),
       game({ win: false, review: { tags: ["Died to gank", "Tilted"], note: null } }),
     ]);
-    expect(t[0]).toEqual({ tag: "Died to gank", count: 2, wins: 1, losses: 1 });
+    expect(t[0]).toEqual({ tag: "Died to gank", tone: "negative", count: 2, wins: 1, losses: 1 });
+  });
+
+  it("summarises reviews: focus, strength and recent notes", () => {
+    const r = reviewSummary([
+      game({ review: { tags: ["Died to gank", "Won lane"], note: "Ward river at 2:50" } }),
+      game({ review: { tags: ["Died to gank"], note: null } }),
+      game({ review: null }),
+      game({ review: { tags: ["Stayed calm"], note: null } }),
+    ]);
+    expect(r.reviewed).toBe(3);
+    expect(r.focus).toEqual({ tag: "Died to gank", count: 2, of: 3 });
+    expect(r.strength?.count).toBe(1);
+    expect(r.notes.map((n) => n.note)).toEqual(["Ward river at 2:50"]);
   });
 });

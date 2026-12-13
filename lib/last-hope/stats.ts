@@ -1,7 +1,7 @@
 /**
  * Last Hope aggregates. Pure functions over a flat per-game shape; callers map from Prisma.
  */
-import { GOAL_METRICS, RULE_OF_THUMB, type GoalComparator, type GoalMetric } from "./config";
+import { GOAL_METRICS, RULE_OF_THUMB, tagTone, type GoalComparator, type GoalMetric, type TagTone } from "./config";
 
 export interface LastHopeGame {
   participantId: string;
@@ -231,6 +231,7 @@ export function formatMetric(metric: GoalMetric, value: number | null): string {
 
 export interface TagCount {
   tag: string;
+  tone: TagTone;
   count: number;
   wins: number;
   losses: number;
@@ -240,7 +241,7 @@ export function tagSummary(games: LastHopeGame[]): TagCount[] {
   const map = new Map<string, TagCount>();
   for (const g of games) {
     for (const tag of g.review?.tags ?? []) {
-      const row = map.get(tag) ?? { tag, count: 0, wins: 0, losses: 0 };
+      const row = map.get(tag) ?? { tag, tone: tagTone(tag), count: 0, wins: 0, losses: 0 };
       row.count++;
       if (g.win) row.wins++;
       else row.losses++;
@@ -248,4 +249,40 @@ export function tagSummary(games: LastHopeGame[]): TagCount[] {
     }
   }
   return [...map.values()].sort((a, b) => b.count - a.count);
+}
+
+export interface ReviewSummary {
+  reviewed: number;
+  /** Most common mistake in the last `window` reviewed games. */
+  focus: { tag: string; count: number; of: number } | null;
+  /** Most common positive in the last `window` reviewed games. */
+  strength: { tag: string; count: number; of: number } | null;
+  tags: TagCount[];
+  notes: { participantId: string; championName: string; win: boolean; gameStartAt: Date; note: string }[];
+}
+
+/** Games are newest first. */
+export function reviewSummary(games: LastHopeGame[], window = 10, maxNotes = 5): ReviewSummary {
+  const reviewed = games.filter((g) => g.review && (g.review.tags.length > 0 || g.review.note));
+  const recent = reviewed.slice(0, window);
+  const top = (tone: TagTone) => {
+    const t = tagSummary(recent).find((x) => x.tone === tone);
+    return t ? { tag: t.tag, count: t.count, of: recent.length } : null;
+  };
+  return {
+    reviewed: reviewed.length,
+    focus: top("negative"),
+    strength: top("positive"),
+    tags: tagSummary(reviewed),
+    notes: reviewed
+      .filter((g) => g.review?.note)
+      .slice(0, maxNotes)
+      .map((g) => ({
+        participantId: g.participantId,
+        championName: g.championName,
+        win: g.win,
+        gameStartAt: g.gameStartAt,
+        note: g.review!.note!,
+      })),
+  };
 }

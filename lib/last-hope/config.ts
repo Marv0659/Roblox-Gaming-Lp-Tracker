@@ -96,7 +96,7 @@ export const LAST_HOPE_TIME_ZONE = process.env.LAST_HOPE_TIME_ZONE ?? "Europe/Co
 
 // ------------ Review tags ------------
 
-export const REVIEW_TAGS = [
+export const NEGATIVE_TAGS = [
   "Died to gank",
   "Bad back timing",
   "Overextended without vision",
@@ -105,7 +105,35 @@ export const REVIEW_TAGS = [
   "Bad teamfight positioning",
   "Threw a lead",
   "Tilted",
-  "Team gap",
+] as const;
+
+export const POSITIVE_TAGS = [
+  "Won lane",
+  "Clean CS",
+  "Good teamfight positioning",
+  "Tracked the jungler",
+  "Good back timing",
+  "Played around vision",
+  "Stayed calm",
+  "Closed the game",
   "Clean game",
 ] as const;
+
+export const NEUTRAL_TAGS = ["Team gap"] as const;
+
+export const REVIEW_TAG_GROUPS = [
+  { tone: "negative", label: "Mistakes", tags: NEGATIVE_TAGS },
+  { tone: "positive", label: "Did well", tags: POSITIVE_TAGS },
+  { tone: "neutral", label: "Out of my hands", tags: NEUTRAL_TAGS },
+] as const;
+
+export type TagTone = (typeof REVIEW_TAG_GROUPS)[number]["tone"];
+
+export const REVIEW_TAGS = [...NEGATIVE_TAGS, ...POSITIVE_TAGS, ...NEUTRAL_TAGS] as const;
 export type ReviewTag = (typeof REVIEW_TAGS)[number];
+
+export function tagTone(tag: string): TagTone {
+  if ((POSITIVE_TAGS as readonly string[]).includes(tag)) return "positive";
+  if ((NEGATIVE_TAGS as readonly string[]).includes(tag)) return "negative";
+  return "neutral";
+}
