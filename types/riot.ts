@@ -81,6 +81,67 @@ export interface ParticipantDto {
   totalDamageDealtToChampions: number;
   visionScore: number;
   gameEndedInEarlySurrender?: boolean;
+  /** 1–10, matches timeline participantId. */
+  participantId?: number;
+  totalTimeSpentDead?: number;
+  damageDealtToBuildings?: number;
+  totalDamageTaken?: number;
+  visionWardsBoughtInGame?: number;
+  item0?: number;
+  item1?: number;
+  item2?: number;
+  item3?: number;
+  item4?: number;
+  item5?: number;
+  item6?: number;
+  summoner1Id?: number;
+  summoner2Id?: number;
+  perks?: {
+    styles?: { description?: string; style?: number; selections?: { perk: number }[] }[];
+  };
+  challenges?: {
+    teamDamagePercentage?: number;
+    killParticipation?: number;
+    goldPerMinute?: number;
+    damagePerMinute?: number;
+    laneMinionsFirst10Minutes?: number;
+    soloKills?: number;
+  };
+}
+
+// match-v5: Timeline (subset)
+export interface TimelineParticipantFrame {
+  participantId?: number;
+  minionsKilled: number;
+  jungleMinionsKilled: number;
+  totalGold: number;
+  xp: number;
+  position?: { x: number; y: number };
+}
+
+export interface TimelineEvent {
+  type: string;
+  timestamp: number;
+  participantId?: number;
+  killerId?: number;
+  victimId?: number;
+  itemId?: number;
+  position?: { x: number; y: number };
+}
+
+export interface TimelineFrame {
+  timestamp: number;
+  participantFrames: Record<string, TimelineParticipantFrame>;
+  events: TimelineEvent[];
+}
+
+export interface MatchTimelineDto {
+  metadata: { matchId: string; participants: string[] };
+  info: {
+    frameInterval: number;
+    frames: TimelineFrame[];
+    participants?: { participantId: number; puuid: string }[];
+  };
 }
 
 export interface TeamDto {

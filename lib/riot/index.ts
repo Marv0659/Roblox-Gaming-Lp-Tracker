@@ -14,6 +14,9 @@ import { getRoutingRegion, isValidPlatform } from "./regions";
 import { snapshotMeaningfullyChanged } from "@/lib/lp-history";
 import { persistRankEventsForNewSnapshot } from "@/lib/rank-events";
 import { storedMatchIsComplete } from "./sync-helpers";
+import { extendedParticipantFields } from "@/lib/last-hope/extended";
+import { enrichNewMatchForLastHope } from "@/lib/last-hope/enrich";
+import { LAST_HOPE_PLAYER_ID } from "@/lib/last-hope/config";
 import type {
   RiotAccountDto,
   SummonerDto,
@@ -195,9 +198,10 @@ async function getIncrementalStartTimeSeconds(
   return Math.floor(row.match.gameStartAt.getTime() / 1000) - OVERLAP_SEC;
 }
 
-function participantData(trackedPlayerId: string, p: ParticipantDto) {
+function participantData(trackedPlayerId: string, p: ParticipantDto, match: MatchDto) {
   return {
     trackedPlayerId,
+    ...extendedParticipantFields(p, match),
     championId: p.championId,
     championName: p.championName ?? undefined,
     kills: p.kills,
@@ -314,7 +318,7 @@ export async function syncMatchesForPlayer(
     };
 
     if (!existing) {
-      await prisma.match.create({
+      const created = await prisma.match.create({
         data: {
           riotMatchId: matchDto.metadata.matchId,
           gameStartAt: new Date(matchDto.info.gameStartTimestamp),
@@ -323,12 +327,15 @@ export async function syncMatchesForPlayer(
           ...matchFields,
           participants: {
             create: trackedParticipants.map(({ trackedPlayerId, p }) =>
-              participantData(trackedPlayerId, p)
+              participantData(trackedPlayerId, p, matchDto)
             ),
           },
         },
       });
       matchesAdded++;
+      if (trackedParticipants.some((x) => x.trackedPlayerId === LAST_HOPE_PLAYER_ID)) {
+        await enrichNewMatchForLastHope(player.routingRegion, matchDto, created.id);
+      }
       continue;
     }
 
@@ -346,7 +353,7 @@ export async function syncMatchesForPlayer(
           ? {
               participants: {
                 create: missing.map(({ trackedPlayerId, p }) =>
-                  participantData(trackedPlayerId, p)
+                  participantData(trackedPlayerId, p, matchDto)
                 ),
               },
             }
