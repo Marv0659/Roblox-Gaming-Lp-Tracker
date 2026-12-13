@@ -137,3 +137,8 @@ export function tagTone(tag: string): TagTone {
   if ((NEGATIVE_TAGS as readonly string[]).includes(tag)) return "negative";
   return "neutral";
 }
+
+/** Tailwind classes for a performance grade badge (shared by server and client components). */
+export function gradeTone(grade: string): string {
+  return grade === "S" || grade === "A" ? "bg-win-soft text-win" : grade === "B" ? "bg-brand/15 text-brand" : "bg-loss-soft text-loss";
+}

@@ -8,6 +8,7 @@ import {
   BENCHMARK_TIERS,
   CHAMPION_CSM_EMERALD_PLUS,
   DEFAULT_TARGET_TIER,
+  gradeTone,
   GOAL_METRICS,
   LAST_HOPE_PATH,
   RULE_OF_THUMB,
@@ -31,7 +32,7 @@ import {
 } from "@/lib/last-hope/stats";
 import { BackfillButton } from "./backfill-button";
 import { GoalsPanel, type GoalView } from "./goals-panel";
-import { ReviewList, TagChip, gradeTone, type ReviewGame } from "./review-list";
+import { ReviewList, TagChip, type ReviewGame } from "./review-list";
 import { TrendChart } from "./trend-chart";
 
 export const dynamic = "force-dynamic";

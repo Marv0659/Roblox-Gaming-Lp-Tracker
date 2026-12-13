@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChampionIcon, Panel, ResultPill, SectionTitle } from "@/components/lol";
 import { Button } from "@/components/ui/button";
-import { REVIEW_TAG_GROUPS, tagTone, type TagTone } from "@/lib/last-hope/config";
+import { REVIEW_TAG_GROUPS, gradeTone, tagTone, type TagTone } from "@/lib/last-hope/config";
 import { saveGameReview } from "@/app/actions/last-hope";
 import { cn } from "@/lib/utils";
 
@@ -22,10 +22,6 @@ export interface ReviewGame {
   tags: string[];
   note: string;
   score: { overall: number; grade: string; lane: number | null; fights: number | null; farm: number | null };
-}
-
-export function gradeTone(grade: string): string {
-  return grade === "S" || grade === "A" ? "bg-win-soft text-win" : grade === "B" ? "bg-brand/15 text-brand" : "bg-loss-soft text-loss";
 }
 
 function ScoreBadge({ score }: { score: ReviewGame["score"] }) {
