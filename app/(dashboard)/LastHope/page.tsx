@@ -15,6 +15,7 @@ import {
   type BenchmarkTier,
 } from "@/lib/last-hope/config";
 import { getLastHopeData } from "@/lib/last-hope/data";
+import { resolveChampionIds } from "@/lib/last-hope/champion-keys";
 import {
   averages,
   csAt10,
@@ -201,7 +202,11 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
 
   const champs = groupBy(games, (g) => g.championName, (g) => g.championId);
   const vsAdc = groupBy(games, (g) => g.opponentChampionName, (g) => g.opponentChampionId).filter((r) => r.games >= 2);
-  const vsSupport = groupBy(games, (g) => g.enemySupportChampionName).filter((r) => r.games >= 2);
+  const vsSupportRaw = groupBy(games, (g) => g.enemySupportChampionName).filter((r) => r.games >= 2);
+  const needIds = [...champs, ...vsAdc, ...vsSupportRaw].filter((r) => !r.championId).map((r) => r.key);
+  const resolvedIds = await resolveChampionIds(needIds);
+  const withIds = (rows: GroupRow[]) => rows.map((r) => (r.championId ? r : { ...r, championId: resolvedIds[r.key] ?? null }));
+  const vsSupport = withIds(vsSupportRaw);
 
   const weekAgo = data.loadedAt - 7 * DAY;
   const thisWeek = games.filter((g) => g.gameStartAt.getTime() >= weekAgo);
@@ -396,13 +401,13 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
 
       <GroupTable
         title="Champions"
-        rows={champs}
+        rows={withIds(champs)}
         empty="No games in this filter."
         showCsmBench
       />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <GroupTable title="Vs enemy ADC" rows={vsAdc} empty="Needs 2+ games against the same ADC (with detail pulled)." />
+        <GroupTable title="Vs enemy ADC" rows={withIds(vsAdc)} empty="Needs 2+ games against the same ADC (with detail pulled)." />
         <GroupTable title="Vs enemy support" rows={vsSupport} empty="Needs 2+ games against the same support (with detail pulled)." />
       </div>
 
