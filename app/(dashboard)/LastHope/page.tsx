@@ -98,8 +98,11 @@ function GroupTable({
   variant = "lane",
   note,
   scrollable = false,
+  scoreByKey,
 }: {
   title: string;
+  /** Average performance score per row key; adds a Score column when given. */
+  scoreByKey?: Map<string, number>;
   /** Cap the table height and scroll vertically, keeping the header pinned. */
   scrollable?: boolean;
   rows: GroupRow[];
@@ -130,6 +133,11 @@ function GroupTable({
                 <th className="px-5 py-2 font-semibold">Champion</th>
                 <th className="px-3 py-2 font-semibold">Games</th>
                 <th className="px-3 py-2 font-semibold">Win %</th>
+                {scoreByKey && (
+                  <th className="px-3 py-2 font-semibold" title="Average performance score on this champion in the games shown">
+                    Avg score
+                  </th>
+                )}
                 <th className="px-3 py-2 font-semibold">CS/min</th>
                 <th className="px-3 py-2 font-semibold">Deaths</th>
                 <th className="px-3 py-2 font-semibold">Dmg share</th>
@@ -158,6 +166,21 @@ function GroupTable({
                       </span>
                     </td>
                     <td className="px-3 py-2">{r.games}</td>
+                    {scoreByKey && (() => {
+                      const sc = scoreByKey.get(r.key);
+                      return (
+                        <td className="px-3 py-2">
+                          {sc == null ? (
+                            "—"
+                          ) : (
+                            <span className={cn("inline-flex items-baseline gap-1 rounded-md px-2 py-0.5", gradeTone(scoreGrade(sc)))}>
+                              <span className="font-bold">{Math.round(sc)}</span>
+                              <span className="text-[11px] font-bold">{scoreGrade(sc)}</span>
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })()}
                     <td
                       className={cn(
                         "px-3 py-2 font-semibold",
@@ -271,6 +294,9 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
   };
   const avgScore = meanScore(games);
   const byScore = [...games].sort((a, b) => scoreOf(b).overall - scoreOf(a).overall);
+  const champScores = new Map(
+    champs.map((c) => [c.key, meanScore(games.filter((g) => g.championName === c.key)) ?? 0])
+  );
   const scorePoints = chrono.map((g, i) => ({ n: i + 1, value: scoreOf(g).overall, label: label(g) }));
   const reviewGames: ReviewGame[] = games.slice(0, 30).map((g) => ({
     participantId: g.participantId,
@@ -535,6 +561,7 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
         rows={withIds(champs)}
         empty="No games in this filter."
         showCsmBench
+        scoreByKey={champScores}
       />
 
       <div className="flex flex-col gap-6">
