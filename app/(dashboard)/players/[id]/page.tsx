@@ -23,6 +23,7 @@ import { LpHistoryChart } from "@/components/lp-history-chart";
 import { SyncButton } from "./sync-button";
 import { ViewSwitcher } from "./view-switcher";
 import { RecentGames } from "./recent-games";
+import { isLastHopePlayer, LAST_HOPE_PATH } from "@/lib/last-hope/config";
 
 export const dynamic = "force-dynamic";
 
@@ -135,6 +136,14 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
             >
               Ranked Wrapped
             </Link>
+            {isLastHopePlayer(player.id) && (
+              <Link
+                href={LAST_HOPE_PATH}
+                className="inline-flex min-h-11 items-center rounded-lg border border-brand px-4 text-sm font-semibold text-brand hover:bg-brand/10"
+              >
+                Last Hope
+              </Link>
+            )}
             <ViewSwitcher playerId={player.id} />
           </div>
         </div>

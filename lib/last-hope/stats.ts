@@ -1,0 +1,243 @@
+/**
+ * Last Hope aggregates. Pure functions over a flat per-game shape; callers map from Prisma.
+ */
+import { GOAL_METRICS, RULE_OF_THUMB, type GoalComparator, type GoalMetric } from "./config";
+
+export interface LastHopeGame {
+  participantId: string;
+  riotMatchId: string;
+  matchRowId: string;
+  gameStartAt: Date;
+  /** Seconds. */
+  gameDuration: number;
+  queueId: number;
+  win: boolean;
+  championId: number;
+  championName: string;
+  teamPosition: string | null;
+  kills: number;
+  deaths: number;
+  assists: number;
+  cs: number;
+  visionScore: number;
+  damageShare: number | null;
+  killParticipation: number | null;
+  timeSpentDead: number | null;
+  laneCsAt10: number | null;
+  controlWards: number | null;
+  soloKills: number | null;
+  opponentChampionId: number | null;
+  opponentChampionName: string | null;
+  enemySupportChampionName: string | null;
+  allySupportChampionName: string | null;
+  laning: {
+    csAt10: number;
+    csAt15: number;
+    csDiffAt15: number | null;
+    goldDiffAt15: number | null;
+    xpDiffAt15: number | null;
+    deathsBefore15: number;
+    firstItemAt: number | null;
+  } | null;
+  /** Local hour (0–23) the game started, in the Last Hope time zone. */
+  startHourLocal: number;
+  review: { tags: string[]; note: string | null } | null;
+}
+
+const minutes = (g: LastHopeGame) => Math.max(1, g.gameDuration / 60);
+
+/** CS @ 10 prefers the timeline value (lane + jungle), falls back to Riot's lane-minion challenge. */
+export function csAt10(g: LastHopeGame): number | null {
+  return g.laning?.csAt10 ?? g.laneCsAt10;
+}
+
+export function metricValue(g: LastHopeGame, metric: GoalMetric): number | null {
+  switch (metric) {
+    case "csPerMin":
+      return g.cs / minutes(g);
+    case "csAt10":
+      return csAt10(g);
+    case "deaths":
+      return g.deaths;
+    case "deathsBefore15":
+      return g.laning?.deathsBefore15 ?? null;
+    case "damageShare":
+      return g.damageShare != null ? g.damageShare * 100 : null;
+    case "killParticipation":
+      return g.killParticipation != null ? g.killParticipation * 100 : null;
+    case "goldDiffAt15":
+      return g.laning?.goldDiffAt15 ?? null;
+    case "visionPerMin":
+      return g.visionScore / minutes(g);
+    case "controlWards":
+      return g.controlWards;
+    case "gameStartHour":
+      // Treat 0–5 AM as 24–29 so "start before 23:00" fails for a 1 AM game.
+      return g.startHourLocal < 6 ? g.startHourLocal + 24 : g.startHourLocal;
+  }
+}
+
+export function mean(values: (number | null | undefined)[]): number | null {
+  const v = values.filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+
+export interface Averages {
+  games: number;
+  wins: number;
+  winrate: number | null;
+  csPerMin: number | null;
+  csAt10: number | null;
+  csAt15: number | null;
+  deaths: number | null;
+  timeDead: number | null;
+  kda: number | null;
+  damageShare: number | null;
+  killParticipation: number | null;
+  visionPerMin: number | null;
+  goldDiffAt15: number | null;
+  csDiffAt15: number | null;
+  deathsBefore15: number | null;
+  firstItemAt: number | null;
+  laningGames: number;
+}
+
+export function averages(games: LastHopeGame[]): Averages {
+  const wins = games.filter((g) => g.win).length;
+  const k = games.reduce((a, g) => a + g.kills + g.assists, 0);
+  const d = games.reduce((a, g) => a + g.deaths, 0);
+  return {
+    games: games.length,
+    wins,
+    winrate: games.length ? (wins / games.length) * 100 : null,
+    csPerMin: mean(games.map((g) => metricValue(g, "csPerMin"))),
+    csAt10: mean(games.map(csAt10)),
+    csAt15: mean(games.map((g) => g.laning?.csAt15)),
+    deaths: mean(games.map((g) => g.deaths)),
+    timeDead: mean(games.map((g) => g.timeSpentDead)),
+    kda: games.length ? k / Math.max(1, d) : null,
+    damageShare: mean(games.map((g) => g.damageShare)),
+    killParticipation: mean(games.map((g) => g.killParticipation)),
+    visionPerMin: mean(games.map((g) => metricValue(g, "visionPerMin"))),
+    goldDiffAt15: mean(games.map((g) => g.laning?.goldDiffAt15)),
+    csDiffAt15: mean(games.map((g) => g.laning?.csDiffAt15)),
+    deathsBefore15: mean(games.map((g) => g.laning?.deathsBefore15)),
+    firstItemAt: mean(games.map((g) => g.laning?.firstItemAt)),
+    laningGames: games.filter((g) => g.laning).length,
+  };
+}
+
+export interface GroupRow extends Averages {
+  key: string;
+  championId: number | null;
+}
+
+/** Group games by a key (champion, enemy ADC, enemy support) and average each group. Most played first. */
+export function groupBy(
+  games: LastHopeGame[],
+  keyOf: (g: LastHopeGame) => string | null,
+  idOf: (g: LastHopeGame) => number | null = () => null
+): GroupRow[] {
+  const groups = new Map<string, LastHopeGame[]>();
+  for (const g of games) {
+    const key = keyOf(g);
+    if (!key) continue;
+    const list = groups.get(key) ?? [];
+    list.push(g);
+    groups.set(key, list);
+  }
+  return [...groups.entries()]
+    .map(([key, list]) => ({ key, championId: idOf(list[0]), ...averages(list) }))
+    .sort((a, b) => b.games - a.games || (b.winrate ?? 0) - (a.winrate ?? 0));
+}
+
+export type LaneState = "ahead" | "even" | "behind";
+
+export function laneState(g: LastHopeGame, swing: number = RULE_OF_THUMB.laneGoldSwing): LaneState | null {
+  const diff = g.laning?.goldDiffAt15;
+  if (diff == null) return null;
+  if (diff >= swing) return "ahead";
+  if (diff <= -swing) return "behind";
+  return "even";
+}
+
+export type LaneVsGame = Record<LaneState, { wins: number; losses: number }>;
+
+/** Lane result at 15 crossed with game result: separates "lost lane" from "lost after lane". */
+export function laneVsGame(games: LastHopeGame[], swing?: number): LaneVsGame {
+  const out: LaneVsGame = {
+    ahead: { wins: 0, losses: 0 },
+    even: { wins: 0, losses: 0 },
+    behind: { wins: 0, losses: 0 },
+  };
+  for (const g of games) {
+    const s = laneState(g, swing);
+    if (!s) continue;
+    if (g.win) out[s].wins++;
+    else out[s].losses++;
+  }
+  return out;
+}
+
+export interface GoalProgress {
+  games: number;
+  hits: number;
+  hitRate: number | null;
+  average: number | null;
+  /** Average meets the target. */
+  onTrack: boolean | null;
+}
+
+export function meetsGoal(value: number, comparator: GoalComparator, target: number, metric: GoalMetric): boolean {
+  const t = metric === "gameStartHour" && target < 6 ? target + 24 : target;
+  return comparator === "gte" ? value >= t : value <= t;
+}
+
+export function goalProgress(
+  goal: { metric: GoalMetric; comparator: GoalComparator; target: number },
+  games: LastHopeGame[]
+): GoalProgress {
+  const values = games
+    .map((g) => metricValue(g, goal.metric))
+    .filter((v): v is number => v != null && Number.isFinite(v));
+  const hits = values.filter((v) => meetsGoal(v, goal.comparator, goal.target, goal.metric)).length;
+  const average = mean(values);
+  return {
+    games: values.length,
+    hits,
+    hitRate: values.length ? (hits / values.length) * 100 : null,
+    average,
+    onTrack: average == null ? null : meetsGoal(average, goal.comparator, goal.target, goal.metric),
+  };
+}
+
+export function formatMetric(metric: GoalMetric, value: number | null): string {
+  if (value == null) return "—";
+  const m = GOAL_METRICS[metric];
+  if (metric === "gameStartHour") {
+    const h = Math.round(value) % 24;
+    return `${String(h).padStart(2, "0")}:00`;
+  }
+  return `${value.toFixed(m.decimals)}${m.unit}`;
+}
+
+export interface TagCount {
+  tag: string;
+  count: number;
+  wins: number;
+  losses: number;
+}
+
+export function tagSummary(games: LastHopeGame[]): TagCount[] {
+  const map = new Map<string, TagCount>();
+  for (const g of games) {
+    for (const tag of g.review?.tags ?? []) {
+      const row = map.get(tag) ?? { tag, count: 0, wins: 0, losses: 0 };
+      row.count++;
+      if (g.win) row.wins++;
+      else row.losses++;
+      map.set(tag, row);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count);
+}

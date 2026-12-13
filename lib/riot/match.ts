@@ -4,7 +4,7 @@
  * Region = americas | europe | asia | sea
  */
 
-import type { MatchDto } from "@/types/riot";
+import type { MatchDto, MatchTimelineDto } from "@/types/riot";
 import { riotFetch } from "./client";
 
 const BASE = "https://{region}.api.riotgames.com";
@@ -34,4 +34,12 @@ export async function getMatchById(
 ): Promise<MatchDto> {
   const url = `${BASE.replace("{region}", routingRegion)}/lol/match/v5/matches/${encodeURIComponent(matchId)}`;
   return riotFetch<MatchDto>(url);
+}
+
+export async function getMatchTimeline(
+  routingRegion: string,
+  matchId: string
+): Promise<MatchTimelineDto> {
+  const url = `${BASE.replace("{region}", routingRegion)}/lol/match/v5/matches/${encodeURIComponent(matchId)}/timeline`;
+  return riotFetch<MatchTimelineDto>(url);
 }

@@ -1,0 +1,437 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChampionIcon, Eyebrow, Panel, prettyTier, SectionTitle, Segmented, TierEmblem } from "@/components/lol";
+import { tierColor } from "@/lib/tier-colors";
+import { cn, formatShortDate } from "@/lib/utils";
+import {
+  BENCHMARK_SOURCE,
+  BENCHMARK_TIERS,
+  CHAMPION_CSM_EMERALD_PLUS,
+  DEFAULT_TARGET_TIER,
+  GOAL_METRICS,
+  LAST_HOPE_PATH,
+  RULE_OF_THUMB,
+  TIER_BENCHMARKS,
+  type BenchmarkTier,
+} from "@/lib/last-hope/config";
+import { getLastHopeData } from "@/lib/last-hope/data";
+import {
+  averages,
+  csAt10,
+  formatMetric,
+  goalProgress,
+  groupBy,
+  laneVsGame,
+  tagSummary,
+  type GroupRow,
+  type LastHopeGame,
+} from "@/lib/last-hope/stats";
+import { BackfillButton } from "./backfill-button";
+import { GoalsPanel, type GoalView } from "./goals-panel";
+import { ReviewList, type ReviewGame } from "./review-list";
+import { TrendChart } from "./trend-chart";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+export const metadata = { title: "Last Hope · LP Tracker" };
+
+const GAME_COUNTS = [20, 50, 100] as const;
+const DAY = 24 * 60 * 60 * 1000;
+
+type SearchParams = Promise<{ games?: string; role?: string; target?: string }>;
+
+const fmt = (v: number | null, d = 1, unit = "") => (v == null ? "—" : `${v.toFixed(d)}${unit}`);
+const signed = (v: number | null, d = 0) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(d)}`);
+const mmss = (s: number | null) =>
+  s == null ? "—" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+
+function BenchTile({
+  label,
+  value,
+  bench,
+  benchLabel,
+  better,
+  delta,
+}: {
+  label: string;
+  value: string;
+  bench: string;
+  benchLabel: string;
+  /** null = no comparison possible */
+  better: boolean | null;
+  delta: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card px-4 py-4">
+      <Eyebrow>{label}</Eyebrow>
+      <div className="font-display text-3xl font-bold leading-none tabular-nums">{value}</div>
+      <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+        <span>
+          {benchLabel} {bench}
+        </span>
+        {better != null && (
+          <span className={cn("font-semibold", better ? "text-win" : "text-loss")}>
+            {better ? "▲" : "▼"} {delta}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function compare(mine: number | null, bench: number, higherIsBetter: boolean, d = 1, scale = 1) {
+  if (mine == null) return { better: null, delta: "" };
+  const diff = (mine - bench) * scale;
+  return { better: higherIsBetter ? diff >= 0 : diff <= 0, delta: `${diff > 0 ? "+" : ""}${diff.toFixed(d)}` };
+}
+
+function GroupTable({
+  title,
+  rows,
+  empty,
+  showCsmBench = false,
+}: {
+  title: string;
+  rows: GroupRow[];
+  empty: string;
+  showCsmBench?: boolean;
+}) {
+  return (
+    <Panel aria-label={title} className="overflow-hidden">
+      <div className="border-b border-border px-5 py-4">
+        <SectionTitle>{title}</SectionTitle>
+      </div>
+      {rows.length === 0 ? (
+        <p className="px-5 py-6 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="text-left text-[11px] uppercase tracking-wider text-faint">
+              <tr className="border-b border-border">
+                <th className="px-5 py-2 font-semibold">Champion</th>
+                <th className="px-3 py-2 font-semibold">Games</th>
+                <th className="px-3 py-2 font-semibold">Win %</th>
+                <th className="px-3 py-2 font-semibold">CS/min</th>
+                <th className="px-3 py-2 font-semibold">Deaths</th>
+                <th className="px-3 py-2 font-semibold">Dmg share</th>
+                <th className="px-3 py-2 font-semibold">Gold @15</th>
+                <th className="px-3 py-2 font-semibold">CS @15</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const bench = showCsmBench ? CHAMPION_CSM_EMERALD_PLUS[r.key] : undefined;
+                return (
+                  <tr key={r.key} className="border-b border-border last:border-b-0">
+                    <td className="px-5 py-2">
+                      <span className="flex items-center gap-2.5">
+                        <ChampionIcon championId={r.championId} championName={r.key} className="size-7" />
+                        <span className="font-semibold">{r.key}</span>
+                      </span>
+                    </td>
+                    <td className="px-3 py-2">{r.games}</td>
+                    <td
+                      className={cn(
+                        "px-3 py-2 font-semibold",
+                        r.winrate != null && r.games >= 3 && (r.winrate >= 52 ? "text-win" : r.winrate < 45 ? "text-loss" : "")
+                      )}
+                    >
+                      {fmt(r.winrate, 0, "%")}
+                    </td>
+                    <td className="px-3 py-2">
+                      {fmt(r.csPerMin)}
+                      {bench != null && r.csPerMin != null && (
+                        <span
+                          className={cn("ml-1.5 text-xs", r.csPerMin >= bench ? "text-win" : "text-loss")}
+                          title={`Emerald+ average on ${r.key}: ${bench}`}
+                        >
+                          ({signed(r.csPerMin - bench, 1)})
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">{fmt(r.deaths)}</td>
+                    <td className="px-3 py-2">{pct(r.damageShare)}</td>
+                    <td className={cn("px-3 py-2", r.goldDiffAt15 != null && (r.goldDiffAt15 >= 0 ? "text-win" : "text-loss"))}>
+                      {signed(r.goldDiffAt15)}
+                    </td>
+                    <td className="px-3 py-2">{signed(r.csDiffAt15)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+export default async function LastHopePage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  const count = GAME_COUNTS.find((n) => String(n) === sp.games) ?? 50;
+  const role = sp.role === "all" ? "all" : "adc";
+  const target: BenchmarkTier = (BENCHMARK_TIERS as readonly string[]).includes(sp.target ?? "")
+    ? (sp.target as BenchmarkTier)
+    : DEFAULT_TARGET_TIER;
+
+  const data = await getLastHopeData(count * 2);
+  if (!data) notFound();
+
+  const games: LastHopeGame[] = data.games
+    .filter((g) => role === "all" || g.teamPosition === "BOTTOM")
+    .slice(0, count);
+  const avg = averages(games);
+  const bench = TIER_BENCHMARKS[target];
+  const tierName = prettyTier(target, "");
+
+  const href = (patch: Partial<{ games: number; role: string; target: string }>) => {
+    const p = new URLSearchParams({ games: String(count), role, target, ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, String(v)])) });
+    return `${LAST_HOPE_PATH}?${p.toString()}`;
+  };
+
+  const chrono = [...games].reverse();
+  const label = (g: LastHopeGame) => `${g.championName}${g.opponentChampionName ? ` vs ${g.opponentChampionName}` : ""} · ${formatShortDate(g.gameStartAt)} · ${g.win ? "W" : "L"}`;
+  const csmPoints = chrono.map((g, i) => ({ n: i + 1, value: g.cs / Math.max(1, g.gameDuration / 60), label: label(g) }));
+  const cs10Points = chrono.map((g, i) => ({ n: i + 1, value: csAt10(g), label: label(g) }));
+
+  const lvg = laneVsGame(games);
+  const laneTotal = Object.values(lvg).reduce((a, r) => a + r.wins + r.losses, 0);
+  const losses = lvg.ahead.losses + lvg.even.losses + lvg.behind.losses;
+
+  const champs = groupBy(games, (g) => g.championName, (g) => g.championId);
+  const vsAdc = groupBy(games, (g) => g.opponentChampionName, (g) => g.opponentChampionId).filter((r) => r.games >= 2);
+  const vsSupport = groupBy(games, (g) => g.enemySupportChampionName).filter((r) => r.games >= 2);
+
+  const weekAgo = data.loadedAt - 7 * DAY;
+  const thisWeek = games.filter((g) => g.gameStartAt.getTime() >= weekAgo);
+  const goalViews: GoalView[] = data.goals.map((goal) => {
+    const w = goalProgress(goal, thisWeek);
+    const o = goalProgress(goal, games);
+    const m = GOAL_METRICS[goal.metric];
+    return {
+      id: goal.id,
+      metric: goal.metric,
+      text: `${m.label} ${goal.comparator === "gte" ? "≥" : "≤"} ${formatMetric(goal.metric, goal.target)}`,
+      week: { games: w.games, hits: w.hits, hitRate: w.hitRate, average: formatMetric(goal.metric, w.average), onTrack: w.onTrack },
+      overall: { hitRate: o.hitRate, average: formatMetric(goal.metric, o.average) },
+    };
+  });
+
+  const tags = tagSummary(games);
+  const reviewGames: ReviewGame[] = games.slice(0, 30).map((g) => ({
+    participantId: g.participantId,
+    matchRowId: g.matchRowId,
+    win: g.win,
+    championId: g.championId,
+    championName: g.championName,
+    opponent: g.opponentChampionName,
+    kda: `${g.kills}/${g.deaths}/${g.assists}`,
+    when: formatShortDate(g.gameStartAt),
+    laneLine: g.laning
+      ? `CS@10 ${g.laning.csAt10} · gold@15 ${signed(g.laning.goldDiffAt15)} · ${g.laning.deathsBefore15} early death${g.laning.deathsBefore15 === 1 ? "" : "s"}`
+      : null,
+    tags: g.review?.tags ?? [],
+    note: g.review?.note ?? "",
+  }));
+
+  const solo = data.solo;
+  const cmp = {
+    csm: compare(avg.csPerMin, bench.csPerMin, true, 2),
+    cs10: compare(avg.csAt10, RULE_OF_THUMB.laneCsAt10, true, 0),
+    deaths: compare(avg.deaths, bench.deaths, false, 1),
+    dead: compare(avg.timeDead, bench.timeDead, false, 0),
+    dmg: compare(avg.damageShare, RULE_OF_THUMB.damageShare, true, 0, 100),
+    kp: compare(avg.killParticipation, RULE_OF_THUMB.killParticipation, true, 0, 100),
+    vis: compare(avg.visionPerMin, bench.visionPerMin, true, 2),
+    gold: compare(avg.goldDiffAt15, 0, true, 0),
+  };
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+      <Link href={`/players/${data.player.id}`} className="text-[13px] text-muted-foreground hover:text-foreground">
+        ← {data.player.gameName}&apos;s profile
+      </Link>
+
+      <Panel aria-label="Last Hope" className="flex flex-col gap-5 p-5 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <TierEmblem tier={solo?.tier} size={56} />
+            <div className="flex flex-col gap-1">
+              <Eyebrow>Last Hope · ADC climbing dashboard</Eyebrow>
+              <h1 className="font-display text-4xl font-bold leading-none md:text-5xl">
+                {data.player.gameName} <span className="font-semibold text-faint">#{data.player.tagLine}</span>
+              </h1>
+              <span className="text-sm text-muted-foreground">
+                {solo ? (
+                  <>
+                    <span className={tierColor(solo.tier)}>{prettyTier(solo.tier, solo.rank)}</span> {solo.leaguePoints} LP ·{" "}
+                  </>
+                ) : null}
+                {avg.games} games shown · {fmt(avg.winrate, 0, "%")} win rate · measured against {tierName}
+              </span>
+            </div>
+          </div>
+          <BackfillButton missing={data.missingDetail} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Segmented
+            label="Games"
+            options={GAME_COUNTS.map((n) => ({ label: `Last ${n}`, href: href({ games: n }), active: n === count }))}
+          />
+          <Segmented
+            label="Role"
+            options={[
+              { label: "ADC only", href: href({ role: "adc" }), active: role === "adc" },
+              { label: "All roles", href: href({ role: "all" }), active: role === "all" },
+            ]}
+          />
+          <Segmented
+            label="Benchmark"
+            options={(["PLATINUM", "EMERALD", "DIAMOND", "MASTER"] as const).map((t) => ({
+              label: prettyTier(t, ""),
+              href: href({ target: t }),
+              active: t === target,
+            }))}
+          />
+        </div>
+        {avg.games > 0 && avg.laningGames < avg.games && (
+          <p className="text-xs text-muted-foreground">
+            Laning stats cover {avg.laningGames} of {avg.games} games. Older games need &quot;Pull detail&quot;; new games get it
+            automatically on sync.
+          </p>
+        )}
+      </Panel>
+
+      <section aria-label="Key stats" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        <BenchTile label="CS / min" value={fmt(avg.csPerMin, 2)} benchLabel={`${tierName} avg`} bench={bench.csPerMin.toFixed(2)} {...cmp.csm} />
+        <BenchTile label="CS @ 10" value={fmt(avg.csAt10, 0)} benchLabel="Target" bench={String(RULE_OF_THUMB.laneCsAt10)} {...cmp.cs10} />
+        <BenchTile label="Deaths" value={fmt(avg.deaths)} benchLabel={`${tierName} avg`} bench={bench.deaths.toFixed(1)} {...cmp.deaths} />
+        <BenchTile label="Time dead" value={mmss(avg.timeDead)} benchLabel={`${tierName} avg`} bench={mmss(bench.timeDead)} {...cmp.dead} delta={cmp.dead.delta ? `${cmp.dead.delta}s` : ""} />
+        <BenchTile label="Damage share" value={pct(avg.damageShare)} benchLabel="Target" bench={pct(RULE_OF_THUMB.damageShare)} {...cmp.dmg} delta={cmp.dmg.delta ? `${cmp.dmg.delta} pts` : ""} />
+        <BenchTile label="Kill participation" value={pct(avg.killParticipation)} benchLabel="Target" bench={pct(RULE_OF_THUMB.killParticipation)} {...cmp.kp} delta={cmp.kp.delta ? `${cmp.kp.delta} pts` : ""} />
+        <BenchTile label="Vision / min" value={fmt(avg.visionPerMin, 2)} benchLabel={`${tierName} avg`} bench={bench.visionPerMin.toFixed(2)} {...cmp.vis} />
+        <BenchTile label="Gold diff @ 15" value={signed(avg.goldDiffAt15)} benchLabel="vs lane opponent" bench="" {...cmp.gold} />
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel aria-label="CS per minute trend" className="flex flex-col gap-3 p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <SectionTitle>CS / min</SectionTitle>
+            <span className="text-xs text-faint">Oldest → newest · dashed = {tierName} bot lane avg</span>
+          </div>
+          <TrendChart points={csmPoints} benchmark={bench.csPerMin} benchmarkLabel={tierName} name="CS/min" decimals={2} />
+        </Panel>
+        <Panel aria-label="CS at 10 trend" className="flex flex-col gap-3 p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <SectionTitle>CS @ 10</SectionTitle>
+            <span className="text-xs text-faint">Oldest → newest · dashed = target {RULE_OF_THUMB.laneCsAt10}</span>
+          </div>
+          <TrendChart points={cs10Points} benchmark={RULE_OF_THUMB.laneCsAt10} benchmarkLabel="Target" name="CS@10" decimals={0} />
+        </Panel>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Panel aria-label="Lost lane or lost game" className="flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-1">
+            <SectionTitle>Lost lane or lost game?</SectionTitle>
+            <span className="text-xs text-faint">
+              Gold vs your lane opponent at 15:00. Ahead/behind = {RULE_OF_THUMB.laneGoldSwing}+ gold.
+            </span>
+          </div>
+          {laneTotal === 0 ? (
+            <p className="text-sm text-muted-foreground">Needs laning data. Hit &quot;Pull detail&quot; above.</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {(["ahead", "even", "behind"] as const).map((s) => {
+                  const r = lvg[s];
+                  const n = r.wins + r.losses;
+                  return (
+                    <div key={s} className="flex flex-col gap-1 rounded-xl bg-surface-2 px-3 py-3">
+                      <Eyebrow>{s} at 15</Eyebrow>
+                      <span className="font-display text-2xl font-bold tabular-nums">
+                        {r.wins}W {r.losses}L
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {n ? `${Math.round((r.wins / n) * 100)}% win · ${Math.round((n / laneTotal) * 100)}% of games` : "—"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-sm text-[#cdd2d9]">
+                {losses === 0
+                  ? "No losses with laning data. Keep it up."
+                  : `Of ${losses} losses, ${lvg.ahead.losses} came after winning lane and ${lvg.even.losses} from an even lane: those are the games decided after laning (rotations, fights, team). ${lvg.behind.losses} started with a lost lane: that part is yours to fix first.`}
+              </p>
+            </>
+          )}
+        </Panel>
+
+        <Panel aria-label="Early game" className="flex flex-col gap-4 p-5">
+          <SectionTitle>Early game</SectionTitle>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { k: "Deaths before 15", v: fmt(avg.deathsBefore15, 1) },
+              {
+                k: "Games with 0 early deaths",
+                v: avg.laningGames
+                  ? `${Math.round((games.filter((g) => g.laning && g.laning.deathsBefore15 === 0).length / avg.laningGames) * 100)}%`
+                  : "—",
+              },
+              { k: "CS @ 15", v: fmt(avg.csAt15, 0) },
+              { k: "CS diff @ 15", v: signed(avg.csDiffAt15) },
+              { k: "First item", v: mmss(avg.firstItemAt) },
+              { k: "Solo kills / game", v: fmt(games.length ? games.reduce((a, g) => a + (g.soloKills ?? 0), 0) / games.length : null, 2) },
+            ].map((s) => (
+              <div key={s.k} className="flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2.5">
+                <span className="text-[11px] uppercase tracking-wider text-faint">{s.k}</span>
+                <span className="font-display text-xl font-bold tabular-nums">{s.v}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+
+      <GroupTable
+        title="Champions"
+        rows={champs}
+        empty="No games in this filter."
+        showCsmBench
+      />
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <GroupTable title="Vs enemy ADC" rows={vsAdc} empty="Needs 2+ games against the same ADC (with detail pulled)." />
+        <GroupTable title="Vs enemy support" rows={vsSupport} empty="Needs 2+ games against the same support (with detail pulled)." />
+      </div>
+
+      <GoalsPanel goals={goalViews} />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <ReviewList games={reviewGames} />
+        <Panel aria-label="Recurring mistakes" className="flex flex-col gap-3 p-5">
+          <SectionTitle>Patterns</SectionTitle>
+          {tags.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Tag a few games and your most common issues show up here.</p>
+          ) : (
+            <ul className="flex flex-col gap-2 text-sm">
+              {tags.map((t) => (
+                <li key={t.tag} className="flex items-center justify-between gap-3">
+                  <span>{t.tag}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {t.count}× · {t.wins}W {t.losses}L
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
+      <p className="text-xs text-faint">
+        Benchmarks: {BENCHMARK_SOURCE}. CS@10, damage share and kill participation targets are rules of thumb.
+      </p>
+    </div>
+  );
+}

@@ -224,9 +224,83 @@ model MatchParticipant {
   damageDealt Int @default(0) // to champions
   visionScore Int @default(0)
 
+  // ---- Extended stats (from the same match-v5 payload; null on rows synced before they existed) ----
+  /// Share of team damage to champions, 0–1 (challenges.teamDamagePercentage).
+  damageShare              Float?
+  /// Kill participation, 0–1 (challenges.killParticipation).
+  killParticipation        Float?
+  goldPerMin               Float?
+  damagePerMin             Float?
+  /// Lane minions killed in the first 10 minutes (challenges.laneMinionsFirst10Minutes).
+  laneCsAt10               Int?
+  soloKills                Int?
+  /// Seconds spent dead.
+  timeSpentDead            Int?
+  buildingDamage           Int?
+  damageTaken              Int?
+  controlWards             Int?
+  items                    Int[]   @default([])
+  keystoneId               Int?
+  summonerSpells           Int[]   @default([])
+  /// Same-position player on the enemy team (e.g. the enemy ADC when you play BOTTOM).
+  opponentChampionId       Int?
+  opponentChampionName     String?
+  enemySupportChampionName String?
+  allySupportChampionName  String?
+  /// True once the extended fields above have been filled from Riot.
+  extendedStats            Boolean @default(false)
+
+  laning LaningStats?
+  review GameReview?
+
   // Prevent duplicate participant rows for same player+match
   @@unique([matchId, trackedPlayerId])
   // Useful for per-player timelines and aggregates
   @@index([trackedPlayerId, createdAt])
   @@index([trackedPlayerId, win])
+}
+
+//// Last Hope (personal climbing dashboard) ////
+
+/// Timeline-derived laning stats for one participant row (fetched only for the Last Hope player).
+model LaningStats {
+  id            String           @id @default(cuid())
+  createdAt     DateTime         @default(now())
+  participantId String           @unique
+  participant   MatchParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  csAt10         Int
+  csAt15         Int
+  goldAt15       Int
+  xpAt15         Int
+  /// Versus the same-position enemy; null when no opponent could be matched.
+  csDiffAt15     Int?
+  goldDiffAt15   Int?
+  xpDiffAt15     Int?
+  deathsBefore15 Int  @default(0)
+  /// [{ t: seconds, x, y, killer: championName | null }]
+  earlyDeaths    Json @default("[]")
+  /// First completed item (>= 2200 gold, nothing builds out of it): seconds into the game.
+  firstItemAt    Int?
+  firstItemId    Int?
+}
+
+/// A personal improvement target, e.g. laneCsAt10 >= 75.
+model LastHopeGoal {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  metric     String
+  comparator String // gte | lte
+  target     Float
+  active     Boolean  @default(true)
+}
+
+/// Post-game self review: fixed tags plus a free note.
+model GameReview {
+  id            String           @id @default(cuid())
+  updatedAt     DateTime         @updatedAt
+  participantId String           @unique
+  participant   MatchParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  tags          String[]         @default([])
+  note          String?
 }
