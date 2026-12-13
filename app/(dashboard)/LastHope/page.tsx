@@ -132,12 +132,12 @@ function GroupTable({
               <tr className="border-b border-border">
                 <th className="px-5 py-2 font-semibold">Champion</th>
                 <th className="px-3 py-2 font-semibold">Games</th>
-                <th className="px-3 py-2 font-semibold">Win %</th>
                 {scoreByKey && (
                   <th className="px-3 py-2 font-semibold" title="Average performance score on this champion in the games shown">
                     Avg score
                   </th>
                 )}
+                <th className="px-3 py-2 font-semibold">Win %</th>
                 <th className="px-3 py-2 font-semibold">CS/min</th>
                 <th className="px-3 py-2 font-semibold">Deaths</th>
                 <th className="px-3 py-2 font-semibold">Dmg share</th>
@@ -650,6 +650,34 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
         </Panel>
         <ReviewList games={reviewGames} />
       </div>
+
+      <Panel aria-label="Score legend" className="flex flex-col gap-3 p-5">
+        <SectionTitle>Score legend</SectionTitle>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {(
+            [
+              ["S", "80–100", "Carried. Well above " + tierName + " average across the board."],
+              ["A", "65–79", "Strong game. Clearly above " + tierName + " average."],
+              ["B", "50–64", "Solid. At or a bit above " + tierName + " average."],
+              ["C", "35–49", "Below " + tierName + " average. Something leaked: check lane and deaths."],
+              ["D", "0–34", "Rough game. Well below " + tierName + " average."],
+            ] as const
+          ).map(([g, range, text]) => (
+            <div key={g} className="flex flex-col gap-1.5 rounded-xl bg-surface-2 px-3 py-3">
+              <span className="flex items-baseline gap-2">
+                <span className={cn("rounded-md px-2 py-0.5 text-sm font-bold", gradeTone(g))}>{g}</span>
+                <span className="text-sm font-semibold tabular-nums">{range}</span>
+              </span>
+              <span className="text-xs text-muted-foreground">{text}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          50 = exactly {tierName} bot-lane average (change it with the benchmark buttons at the top). Win or loss is not part
+          of the score. Lane 35% (CS@10, gold and CS diff at 15, deaths before 15) · Fights 40% (damage share, kill
+          participation, deaths, time dead) · Farm &amp; vision 25% (CS/min, vision/min).
+        </p>
+      </Panel>
 
       <p className="text-xs text-faint">
         Benchmarks: {BENCHMARK_SOURCE}. CS@10, damage share and kill participation targets are rules of thumb.
