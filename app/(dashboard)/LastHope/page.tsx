@@ -432,7 +432,7 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
         showCsmBench
       />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="flex flex-col gap-6">
         <GroupTable
           title="Vs enemy ADC"
           rows={withIds(vsAdc)}
