@@ -92,16 +92,22 @@ function GroupTable({
   rows,
   empty,
   showCsmBench = false,
+  variant = "lane",
+  note,
 }: {
   title: string;
   rows: GroupRow[];
   empty: string;
   showCsmBench?: boolean;
+  /** lane: your gold/CS lead at 15. support: your early deaths instead (support gold/CS is meaningless). */
+  variant?: "lane" | "support";
+  note?: string;
 }) {
   return (
     <Panel aria-label={title} className="overflow-hidden">
-      <div className="border-b border-border px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4">
         <SectionTitle>{title}</SectionTitle>
+        {note && <span className="text-xs text-faint">{note}</span>}
       </div>
       {rows.length === 0 ? (
         <p className="px-5 py-6 text-sm text-muted-foreground">{empty}</p>
@@ -116,8 +122,17 @@ function GroupTable({
                 <th className="px-3 py-2 font-semibold">CS/min</th>
                 <th className="px-3 py-2 font-semibold">Deaths</th>
                 <th className="px-3 py-2 font-semibold">Dmg share</th>
-                <th className="px-3 py-2 font-semibold">Gold @15</th>
-                <th className="px-3 py-2 font-semibold">CS @15</th>
+                {variant === "lane" ? (
+                  <>
+                    <th className="px-3 py-2 font-semibold" title="Your gold minus your lane opponent's at 15:00, averaged">Your gold diff @15</th>
+                    <th className="px-3 py-2 font-semibold" title="Your CS minus your lane opponent's at 15:00, averaged">Your CS diff @15</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="px-3 py-2 font-semibold" title="Your deaths before 15:00, averaged">Your deaths before 15</th>
+                    <th className="px-3 py-2 font-semibold" title="Share of games with no deaths before 15:00">Clean lanes</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -153,10 +168,21 @@ function GroupTable({
                     </td>
                     <td className="px-3 py-2">{fmt(r.deaths)}</td>
                     <td className="px-3 py-2">{pct(r.damageShare)}</td>
-                    <td className={cn("px-3 py-2", r.goldDiffAt15 != null && (r.goldDiffAt15 >= 0 ? "text-win" : "text-loss"))}>
-                      {signed(r.goldDiffAt15)}
-                    </td>
-                    <td className="px-3 py-2">{signed(r.csDiffAt15)}</td>
+                    {variant === "lane" ? (
+                      <>
+                        <td className={cn("px-3 py-2", r.goldDiffAt15 != null && (r.goldDiffAt15 >= 0 ? "text-win" : "text-loss"))}>
+                          {signed(r.goldDiffAt15)}
+                        </td>
+                        <td className="px-3 py-2">{signed(r.csDiffAt15)}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td className={cn("px-3 py-2", r.deathsBefore15 != null && (r.deathsBefore15 <= 1 ? "text-win" : "text-loss"))}>
+                          {fmt(r.deathsBefore15)}
+                        </td>
+                        <td className="px-3 py-2">{r.cleanLaneRate == null ? "—" : `${Math.round(r.cleanLaneRate)}%`}</td>
+                      </>
+                    )}
                   </tr>
                 );
               })}
@@ -407,8 +433,19 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
       />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <GroupTable title="Vs enemy ADC" rows={withIds(vsAdc)} empty="Needs 2+ games against the same ADC (with detail pulled)." />
-        <GroupTable title="Vs enemy support" rows={vsSupport} empty="Needs 2+ games against the same support (with detail pulled)." />
+        <GroupTable
+          title="Vs enemy ADC"
+          rows={withIds(vsAdc)}
+          note="Champion = enemy ADC · stats are yours"
+          empty="Needs 2+ games against the same ADC (with detail pulled)."
+        />
+        <GroupTable
+          title="Vs enemy support"
+          rows={vsSupport}
+          variant="support"
+          note="Champion = enemy support · stats are yours"
+          empty="Needs 2+ games against the same support (with detail pulled)."
+        />
       </div>
 
       <GoalsPanel goals={goalViews} />

@@ -98,6 +98,8 @@ export interface Averages {
   goldDiffAt15: number | null;
   csDiffAt15: number | null;
   deathsBefore15: number | null;
+  /** % of games with laning data and no deaths before 15. */
+  cleanLaneRate: number | null;
   firstItemAt: number | null;
   laningGames: number;
 }
@@ -122,6 +124,12 @@ export function averages(games: LastHopeGame[]): Averages {
     goldDiffAt15: mean(games.map((g) => g.laning?.goldDiffAt15)),
     csDiffAt15: mean(games.map((g) => g.laning?.csDiffAt15)),
     deathsBefore15: mean(games.map((g) => g.laning?.deathsBefore15)),
+    cleanLaneRate: (() => {
+      const withLaning = games.filter((g) => g.laning);
+      return withLaning.length
+        ? (withLaning.filter((g) => g.laning!.deathsBefore15 === 0).length / withLaning.length) * 100
+        : null;
+    })(),
     firstItemAt: mean(games.map((g) => g.laning?.firstItemAt)),
     laningGames: games.filter((g) => g.laning).length,
   };
