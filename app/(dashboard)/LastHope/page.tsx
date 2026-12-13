@@ -94,8 +94,11 @@ function GroupTable({
   showCsmBench = false,
   variant = "lane",
   note,
+  scrollable = false,
 }: {
   title: string;
+  /** Cap the table height and scroll vertically, keeping the header pinned. */
+  scrollable?: boolean;
   rows: GroupRow[];
   empty: string;
   showCsmBench?: boolean;
@@ -112,9 +115,14 @@ function GroupTable({
       {rows.length === 0 ? (
         <p className="px-5 py-6 text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className={cn("overflow-x-auto", scrollable && "max-h-[420px] overflow-y-auto")}>
           <table className="w-full text-sm tabular-nums">
-            <thead className="text-left text-[11px] uppercase tracking-wider text-faint">
+            <thead
+              className={cn(
+                "text-left text-[11px] uppercase tracking-wider text-faint",
+                scrollable && "sticky top-0 z-10 bg-card"
+              )}
+            >
               <tr className="border-b border-border">
                 <th className="px-5 py-2 font-semibold">Champion</th>
                 <th className="px-3 py-2 font-semibold">Games</th>
@@ -436,12 +444,14 @@ export default async function LastHopePage({ searchParams }: { searchParams: Sea
         <GroupTable
           title="Vs enemy ADC"
           rows={withIds(vsAdc)}
+          scrollable
           note="Champion = enemy ADC · stats are yours"
           empty="Needs 2+ games against the same ADC (with detail pulled)."
         />
         <GroupTable
           title="Vs enemy support"
           rows={vsSupport}
+          scrollable
           variant="support"
           note="Champion = enemy support · stats are yours"
           empty="Needs 2+ games against the same support (with detail pulled)."
