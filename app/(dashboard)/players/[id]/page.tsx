@@ -37,7 +37,7 @@ const ROLE: Record<string, string> = {
 
 const TRUST: Record<ChampionTrustLabel, { label: string; className: string }> = {
   TRUSTED: { label: "Trusted", className: "bg-win-soft text-win" },
-  POCKET_PICK: { label: "Pocket pick", className: "bg-[#b48cff]/18 text-[#c9aeff]" },
+  POCKET_PICK: { label: "Pocket pick", className: "bg-pocket/18 text-pocket" },
   COINFLIP: { label: "Coinflip", className: "bg-brand/15 text-brand" },
   FAKE_COMFORT_PICK: { label: "Fake comfort", className: "bg-loss-soft text-loss" },
   DO_NOT_ALLOW: { label: "Do not allow", className: "bg-loss-soft text-loss" },
@@ -47,7 +47,7 @@ const TRUST: Record<ChampionTrustLabel, { label: string; className: string }> = 
 const VERDICT_TONE: Record<string, string> = {
   YES: "text-win",
   ONLY_WITH_SUPERVISION: "text-brand",
-  ONLY_IF_NOT_LOCKING_THAT_CHAMP: "text-[#c9aeff]",
+  ONLY_IF_NOT_LOCKING_THAT_CHAMP: "text-pocket",
   NO: "text-loss",
   ABSOLUTELY_NOT: "text-loss",
 };
@@ -100,9 +100,9 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
   const championIds = new Map(player.recentMatches.map((m) => [m.championName, m.championId]));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <Link href="/dashboard" className="text-[13px] text-muted-foreground hover:text-foreground">
-        ← Leaderboard
+        ← Ladder
       </Link>
 
       <Panel aria-label="Profile" className="flex flex-wrap items-stretch gap-6 p-5 md:p-6">
@@ -112,15 +112,15 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
               {player.gameName} <span className="font-semibold text-faint">#{player.tagLine}</span>
             </h1>
             <div className="flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-surface-2 px-2.5 py-1 uppercase text-[#cdd2d9]">{player.region}</span>
-              {role && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[#cdd2d9]">{role} main</span>}
+              <span className="rounded-full bg-surface-2 px-2.5 py-1 uppercase text-foreground/85">{player.region}</span>
+              {role && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-foreground/85">{role} main</span>}
               {badges.map((b) => (
                 <span
                   key={b}
                   title={BADGE_TOOLTIPS[b] ?? ""}
                   className={cn(
                     "rounded-full px-2.5 py-1",
-                    b === "THE BEASTEST" ? "bg-brand font-bold text-[#15181d]" : "bg-brand/15 text-brand"
+                    b === "THE BEASTEST" ? "bg-foreground font-bold text-background" : "bg-brand/15 text-brand"
                   )}
                 >
                   {b}
@@ -240,7 +240,7 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
         </div>
 
         <aside className="flex min-w-0 flex-col gap-6">
-          <Panel aria-label="Queue verdict" className="flex flex-col gap-2.5 border-[#2e4a66] p-5">
+          <Panel aria-label="Queue verdict" className="flex flex-col gap-2.5 border-border p-5">
             <Eyebrow>Should you queue?</Eyebrow>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span
@@ -255,7 +255,7 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
                 {Math.round(verdict.recommendationScore)} / 100 · {Math.round(verdict.confidence * 100)}% confident
               </span>
             </div>
-            <p className="text-sm text-[#cdd2d9]">{verdict.shortReason}</p>
+            <p className="text-sm text-foreground/85">{verdict.shortReason}</p>
             {(verdict.championWarning || verdict.queueCurfewWarning) && (
               <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                 {verdict.championWarning && <li>{verdict.championWarning}</li>}
@@ -267,7 +267,7 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
           {roughPatch && (
             <Panel aria-label="Rough patch" className="flex flex-col gap-2 border-loss-solid/40 p-5">
               <Eyebrow className="text-loss">Rough patch</Eyebrow>
-              <p className="text-sm text-[#cdd2d9]">{roughPatch.summary}</p>
+              <p className="text-sm text-foreground/85">{roughPatch.summary}</p>
               <p className="text-xs text-faint">Data-driven, not salt.</p>
             </Panel>
           )}

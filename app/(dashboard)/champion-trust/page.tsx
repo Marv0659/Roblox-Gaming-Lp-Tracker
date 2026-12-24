@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const TRUST: Record<ChampionTrustLabel, { label: string; className: string }> = {
   TRUSTED: { label: "Trusted", className: "bg-win-soft text-win" },
-  POCKET_PICK: { label: "Pocket pick", className: "bg-[#b48cff]/18 text-[#c9aeff]" },
+  POCKET_PICK: { label: "Pocket pick", className: "bg-pocket/18 text-pocket" },
   COINFLIP: { label: "Coinflip", className: "bg-brand/15 text-brand" },
   FAKE_COMFORT_PICK: { label: "Fake comfort", className: "bg-loss-soft text-loss" },
   DO_NOT_ALLOW: { label: "Do not allow", className: "bg-loss-soft text-loss" },
@@ -102,7 +102,7 @@ export default async function ChampionTrustPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-[44px]">
           Champion trust
@@ -157,7 +157,7 @@ export default async function ChampionTrustPage() {
         />
         <CategoryPanel
           eyebrow="Hidden gems"
-          eyebrowClass="text-[#c9aeff]"
+          eyebrowClass="text-pocket"
           title="Pocket picks"
           description="Low volume but surprisingly strong (3–8 games, 60%+ win rate)."
           rows={data.hiddenPocketPicks}

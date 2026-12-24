@@ -1,16 +1,16 @@
 /** Tailwind text color class for ranked tier (leaderboard, profile, etc.). */
 export function tierColor(tier: string): string {
   const colors: Record<string, string> = {
-    IRON: "text-[#b5b5b5]",
-    BRONZE: "text-[#d9a276]",
-    SILVER: "text-[#cdd4dd]",
-    GOLD: "text-[#f0cf7e]",
-    PLATINUM: "text-[#8edde2]",
-    EMERALD: "text-[#7fe0a6]",
-    DIAMOND: "text-[#afc0ff]",
-    MASTER: "text-[#d2a8ff]",
-    GRANDMASTER: "text-[#ff9a9a]",
-    CHALLENGER: "text-[#f4c874]",
+    IRON: "text-tier-iron",
+    BRONZE: "text-tier-bronze",
+    SILVER: "text-tier-silver",
+    GOLD: "text-tier-gold",
+    PLATINUM: "text-tier-platinum",
+    EMERALD: "text-tier-emerald",
+    DIAMOND: "text-tier-diamond",
+    MASTER: "text-tier-master",
+    GRANDMASTER: "text-tier-grandmaster",
+    CHALLENGER: "text-tier-challenger",
   };
   return colors[tier] ?? "text-muted-foreground";
 }
@@ -32,17 +32,20 @@ export function tierGlowClass(tier: string): string {
   return glows[tier] ?? "";
 }
 
+/** Text on a solid tier colour, in both light and dark mode. */
+export const TIER_INK = "#0b1020";
+
 const TIER_HEX: Record<string, string> = {
-  IRON: "#8c8c8c",
-  BRONZE: "#b87333",
-  SILVER: "#a9b4c2",
-  GOLD: "#e3b341",
-  PLATINUM: "#3fc1c9",
-  EMERALD: "#2ecc71",
-  DIAMOND: "#6c8cff",
-  MASTER: "#b06cff",
-  GRANDMASTER: "#ff5c5c",
-  CHALLENGER: "#f4c874",
+  IRON: "#a3a3a3",
+  BRONZE: "#cf8f66",
+  SILVER: "#a9b6cf",
+  GOLD: "#f2c34f",
+  PLATINUM: "#52c9c4",
+  EMERALD: "#4fd394",
+  DIAMOND: "#8ea6ff",
+  MASTER: "#c792ff",
+  GRANDMASTER: "#ff8a8a",
+  CHALLENGER: "#ffd98a",
 };
 
 /** Solid tier colour (bars, chart lines). */

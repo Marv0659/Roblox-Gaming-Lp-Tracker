@@ -37,7 +37,7 @@ export function SyncButton({ playerId }: { playerId: string }) {
       type="button"
       onClick={handleSync}
       disabled={pending}
-      className="h-11 bg-brand px-5 font-semibold text-[#15181d] hover:bg-brand/90"
+      className="h-11 bg-foreground px-5 font-semibold text-background hover:bg-brand/90"
     >
       <RefreshCw className={cn("size-4", pending && "animate-spin")} aria-hidden />
       {pending ? "Syncing…" : "Sync now"}

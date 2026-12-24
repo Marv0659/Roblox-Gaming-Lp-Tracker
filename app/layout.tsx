@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
-import { Barlow_Condensed, Geist_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const body = IBM_Plex_Sans({
+const body = Hanken_Grotesk({
   variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const heading = Barlow_Condensed({
-  variable: "--font-heading",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -47,7 +40,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${body.variable} ${heading.variable} ${geistMono.variable} min-h-screen bg-background text-foreground antialiased font-sans`}
+        className={`${body.variable} ${geistMono.variable} min-h-screen bg-background text-foreground antialiased font-sans`}
       >
         <Providers>{children}</Providers>
         <Toaster position="bottom-center" />

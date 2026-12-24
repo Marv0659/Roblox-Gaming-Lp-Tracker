@@ -18,7 +18,7 @@ export default async function PlayersPage() {
   const regions = [...new Set(players.map((p) => p.region.toUpperCase()))];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-[44px]">
           Players
@@ -29,7 +29,7 @@ export default async function PlayersPage() {
         </p>
       </header>
 
-      <Panel aria-label="Add a player" className="flex flex-col gap-4 p-5">
+      <Panel id="add" aria-label="Add a player" className="scroll-mt-4 flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1">
           <SectionTitle>Add a player</SectionTitle>
           <p className="text-sm text-muted-foreground">
@@ -55,7 +55,7 @@ export default async function PlayersPage() {
             {players.map((p) => {
               const snap = p.rankSnapshots[0];
               return (
-                <li key={p.id} className="border-b border-[#1e2228] last:border-b-0">
+                <li key={p.id} className="border-b border-border last:border-b-0">
                   <Link
                     href={`/players/${p.id}`}
                     className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3.5 py-3 transition-colors hover:bg-surface-2/60 lg:grid-cols-[minmax(0,1.4fr)_minmax(190px,1.2fr)_minmax(150px,1fr)_150px] lg:gap-4 lg:px-5"
@@ -87,7 +87,7 @@ export default async function PlayersPage() {
                       <span className="truncate text-[15px] font-semibold">
                         {p.gameName} <span className="font-medium text-faint">#{p.tagLine}</span>
                       </span>
-                      <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] uppercase text-[#cdd2d9]">
+                      <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] uppercase text-foreground/85">
                         {p.region}
                       </span>
                     </div>
@@ -122,7 +122,7 @@ export default async function PlayersPage() {
       )}
 
       <p className="text-xs text-faint">
-        Ranks come from the latest solo queue snapshot. Use Sync all in the sidebar to refresh everyone.
+        Ranks come from the latest solo queue snapshot. Use Sync all in the menu to refresh everyone.
       </p>
     </div>
   );

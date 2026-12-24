@@ -39,7 +39,7 @@ export default async function DuosPage() {
     });
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-[44px]">
           Duos
@@ -102,7 +102,7 @@ export default async function DuosPage() {
                   {duos.map((duo) => (
                     <tr
                       key={`${duo.playerA.id}-${duo.playerB.id}`}
-                      className="border-b border-[#1e2228] last:border-b-0 hover:bg-surface-2/60"
+                      className="border-b border-border last:border-b-0 hover:bg-surface-2/60"
                     >
                       <td className="px-5 py-3">
                         <DuoNames duo={duo} tags />

@@ -294,6 +294,24 @@ export function isLegacyLpOnlyChange(r: { eventType: string; tierBefore: string 
   );
 }
 
+/** Drops "new peak" when the same sync already produced a promotion or placement for that player and queue. */
+export function withoutRepeatedPeaks<
+  T extends { trackedPlayerId: string; queueType: string; eventType: string; createdAt: Date },
+>(events: T[]): T[] {
+  const SAME_SYNC_MS = 10_000;
+  return events.filter(
+    (e) =>
+      e.eventType !== "NEW_PEAK" ||
+      !events.some(
+        (o) =>
+          (o.eventType === "PROMOTED" || o.eventType === "PLACED") &&
+          o.trackedPlayerId === e.trackedPlayerId &&
+          o.queueType === e.queueType &&
+          Math.abs(o.createdAt.getTime() - e.createdAt.getTime()) < SAME_SYNC_MS
+      )
+  );
+}
+
 /** Recent rank events across all tracked players (for dashboard). */
 export async function getRecentRankEvents(
   limit: number = 20,
