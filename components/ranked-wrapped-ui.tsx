@@ -150,7 +150,7 @@ function AwardCard({ award }: { award: GroupAward }) {
           {award.winner.gameName} <span className="font-medium text-faint">#{award.winner.tagLine}</span>
         </Link>
       ) : (
-        <span className="text-[17px] font-semibold text-muted-foreground">No data yet</span>
+        <span className="text-[17px] font-semibold text-muted-foreground">Nobody qualifies</span>
       )}
       {award.winner && award.stat && (
         <span className="font-display text-2xl font-bold leading-none tabular-nums">{award.stat}</span>
