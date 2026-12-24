@@ -1,11 +1,11 @@
 /**
  * Duo stats: how tracked players perform when playing together (same match, same team).
  * Same team is inferred from same matchId + same win (no teamId in DB).
- * Uses existing Match + MatchParticipant data only.
+ * Uses existing Match + MatchParticipant data only. Remakes don't count, as on the other pages.
  */
 
 import { prisma } from "@/lib/db";
-import { SOLO_QUEUE_ID } from "@/lib/league";
+import { isRemake, SOLO_QUEUE_ID } from "@/lib/league";
 
 export interface DuoPlayer {
   id: string;
@@ -32,7 +32,7 @@ function pairKey(id1: string, id2: string): string {
  * Returns pairs with at least 1 game together, sorted by games together (desc) then winrate (desc).
  */
 export async function getDuoStats(): Promise<DuoPair[]> {
-  const participants = await prisma.matchParticipant.findMany({
+  const rows = await prisma.matchParticipant.findMany({
     where: {
       match: {
         queueId: SOLO_QUEUE_ID,
@@ -41,12 +41,16 @@ export async function getDuoStats(): Promise<DuoPair[]> {
     select: {
       matchId: true,
       win: true,
+      earlySurrender: true,
+      match: { select: { gameDuration: true } },
       trackedPlayerId: true,
       trackedPlayer: {
         select: { id: true, gameName: true, tagLine: true },
       },
     },
   });
+
+  const participants = rows.filter((p) => !isRemake({ gameDuration: p.match.gameDuration, earlySurrender: p.earlySurrender }));
 
   // Group by match: matchId -> { win -> playerIds }
   const byMatch = new Map<
