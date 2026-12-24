@@ -53,6 +53,7 @@ const SECTIONS: { label: string; icon: ComponentType<{ className?: string }>; pa
       { href: "/hall-of-fame", label: "Hall of fame" },
       { href: "/hall-of-shame", label: "Hall of shame" },
       { href: "/champion-trust", label: "Champion trust" },
+      { href: "/grey-screen", label: "Grey screen" },
     ],
   },
 ];
