@@ -34,8 +34,8 @@ const REGIONS = [
   "vn2",
 ];
 
-const LABEL = "text-[11px] font-semibold uppercase tracking-[0.12em] text-faint";
-const FIELD = "h-11 w-full min-w-0 bg-surface-2 dark:bg-surface-2";
+const LABEL = "text-sm font-semibold text-muted-foreground";
+const FIELD = "h-11 w-full min-w-0 rounded-xl bg-surface-2 text-base dark:bg-surface-2 md:text-[15px]";
 
 export function AddPlayerForm() {
   const [gameName, setGameName] = useState("");
@@ -71,7 +71,7 @@ export function AddPlayerForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px_120px_auto] sm:items-end"
+      className="grid gap-3 sm:max-[1100px]:grid-cols-[minmax(0,1fr)_120px_120px_auto] sm:max-[1100px]:items-end"
     >
       <div className="grid min-w-0 gap-1.5">
         <Label
@@ -92,7 +92,7 @@ export function AddPlayerForm() {
           className={FIELD}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:contents">
+      <div className="grid grid-cols-2 gap-3 sm:max-[1100px]:contents">
         <div className="grid min-w-0 gap-1.5">
           <Label
             htmlFor="tagLine"
@@ -137,7 +137,7 @@ export function AddPlayerForm() {
       <Button
         type="submit"
         disabled={pending}
-        className="h-11 bg-foreground px-5 font-semibold text-background hover:bg-brand/90"
+        className="h-11 rounded-full bg-foreground px-5 font-semibold text-background hover:bg-foreground/90"
       >
         {pending ? "Adding…" : "Add player"}
       </Button>
