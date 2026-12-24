@@ -13,7 +13,8 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "backfill": "node --env-file=.env node_modules/vite-node/vite-node.mjs -c vitest.config.ts scripts/backfill-matches.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.2",
