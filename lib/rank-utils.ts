@@ -1,7 +1,9 @@
 /**
  * Rank comparison utility: tier/rank to comparable score, promotion/demotion detection.
- * Kept in sync with leaderboard tier/rank order for consistent sorting and event detection.
+ * The order of ranks itself lives in lib/league.ts.
  */
+
+import { APEX_TIERS, divisionIndex, tierIndex, TIERS } from "@/lib/league";
 
 export interface RankLike {
   tier: string;
@@ -13,28 +15,7 @@ const LP_PER_DIVISION = 100;
 const DIVISIONS_PER_TIER = 4;
 const LP_PER_TIER = LP_PER_DIVISION * DIVISIONS_PER_TIER;
 
-// Tier order (lowest = worst). Matches leaderboard.ts.
-const TIER_ORDER: Record<string, number> = {
-  IRON: 0,
-  BRONZE: 1,
-  SILVER: 2,
-  GOLD: 3,
-  PLATINUM: 4,
-  EMERALD: 5,
-  DIAMOND: 6,
-  MASTER: 7,
-  GRANDMASTER: 8,
-  CHALLENGER: 9,
-};
-
-// Division order (IV = worst, I = best; empty for Master+).
-const RANK_ORDER: Record<string, number> = {
-  IV: 0,
-  III: 1,
-  II: 2,
-  I: 3,
-  "": 4, // Master+ has no division
-};
+const MASTER = tierIndex("MASTER");
 
 /**
  * Converts tier/division/LP to a continuous ladder value.
@@ -43,18 +24,17 @@ const RANK_ORDER: Record<string, number> = {
 export function rankToLadderLp(r: RankLike): number {
   const tier = (r.tier ?? "").toUpperCase();
   const rank = (r.rank ?? "").toUpperCase();
-  const tierIndex = TIER_ORDER[tier] ?? -1;
+  const tierPos = tierIndex(tier);
   const rawLp = Math.max(0, r.leaguePoints ?? 0);
 
-  if (tierIndex < 0) return rawLp;
+  if (tierPos < 0) return rawLp;
   // Master, Grandmaster and Challenger share one uncapped LP ladder (GM/Chall are LP cutoffs).
-  if (tierIndex >= TIER_ORDER.MASTER) return TIER_ORDER.MASTER * LP_PER_TIER + rawLp;
+  if (tierPos >= MASTER) return MASTER * LP_PER_TIER + rawLp;
 
   const lp = Math.min(100, rawLp);
-  const divisionIndex = rank in RANK_ORDER ? RANK_ORDER[rank]! : 0;
-  const normalizedDivision = Math.max(0, Math.min(3, divisionIndex));
+  const normalizedDivision = Math.max(0, Math.min(3, divisionIndex(rank)));
 
-  return tierIndex * LP_PER_TIER + normalizedDivision * LP_PER_DIVISION + lp;
+  return tierPos * LP_PER_TIER + normalizedDivision * LP_PER_DIVISION + lp;
 }
 
 /**
@@ -62,8 +42,8 @@ export function rankToLadderLp(r: RankLike): number {
  * Higher score = better rank. Use for sorting and "is this a new peak?" checks.
  */
 export function rankToScore(r: RankLike): number {
-  const t = TIER_ORDER[r.tier] ?? -1;
-  const div = RANK_ORDER[r.rank] ?? -1;
+  const t = tierIndex(r.tier);
+  const div = divisionIndex(r.rank);
   const lp = r.leaguePoints ?? 0;
   return t * 100_000 + div * 1_000 + lp;
 }
@@ -106,8 +86,6 @@ export function lpDiff(from: RankLike, to: RankLike): number {
   return rankToLadderLp(to) - rankToLadderLp(from);
 }
 
-const APEX_TIERS = ["MASTER", "GRANDMASTER", "CHALLENGER"];
-const TIER_BY_INDEX = Object.keys(TIER_ORDER);
 const DIVISION_BY_INDEX = ["IV", "III", "II", "I"];
 
 /** "DIAMOND", "IV" → "Diamond IV"; apex tiers drop the division. */
@@ -118,12 +96,12 @@ export function prettyTier(tier: string, rank?: string | null): string {
 
 /** Short label for a ladder value at a division boundary, e.g. 2400 → "D IV", 2800 → "Master". */
 export function ladderLpLabel(value: number): string {
-  const tierIndex = Math.floor(value / LP_PER_TIER);
-  if (tierIndex >= TIER_ORDER.MASTER) {
-    const lp = value - TIER_ORDER.MASTER * LP_PER_TIER;
+  const tierPos = Math.floor(value / LP_PER_TIER);
+  if (tierPos >= MASTER) {
+    const lp = value - MASTER * LP_PER_TIER;
     return lp > 0 ? `Master+ ${lp}` : "Master";
   }
-  const tier = TIER_BY_INDEX[tierIndex];
+  const tier = TIERS[tierPos];
   if (!tier) return String(value);
   const division = DIVISION_BY_INDEX[Math.floor((value % LP_PER_TIER) / LP_PER_DIVISION)];
   return `${tier.charAt(0)} ${division}`;

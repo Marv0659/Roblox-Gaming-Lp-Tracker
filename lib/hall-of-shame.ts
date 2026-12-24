@@ -18,9 +18,7 @@ import {
   type RankSnapshotInput,
   type MatchParticipantInput,
 } from "@/lib/derived-stats";
-
-
-const SOLO_QUEUE = "RANKED_SOLO_5x5";
+import { SOLO_QUEUE } from "@/lib/league";
 
 // ============== Tune these thresholds ==============
 /** Window for "last 7 days" LP loss and spam. */

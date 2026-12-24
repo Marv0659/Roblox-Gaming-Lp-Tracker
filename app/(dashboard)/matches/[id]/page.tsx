@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMatchDetail } from "@/lib/leaderboard";
-import { isRemake } from "@/lib/derived-stats";
+
 import { buildMatchView, matchHeadline, matchNotes, type Lane, type LanePlayer, type MatchView } from "@/lib/match-view";
 import { cn, formatLongDay, formatNumber, formatTime } from "@/lib/utils";
 import { ChampionIcon, Panel } from "@/components/lol";
+import { FLEX_QUEUE_ID, isRemake, SOLO_QUEUE_ID } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 
-const QUEUE: Record<number, string> = { 420: "Ranked Solo / Duo", 440: "Ranked Flex" };
+const QUEUE: Record<number, string> = { [SOLO_QUEUE_ID]: "Ranked Solo / Duo", [FLEX_QUEUE_ID]: "Ranked Flex" };
 
 const RESULT: Record<MatchView["result"], { label: string; className: string }> = {
   win: { label: "Victory.", className: "text-win" },

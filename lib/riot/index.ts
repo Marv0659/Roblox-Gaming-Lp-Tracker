@@ -33,6 +33,7 @@ import type {
   ParticipantDto,
   AddPlayerInput,
 } from "@/types/riot";
+import { FLEX_QUEUE_ID, isRankedQueueId, SOLO_QUEUE_ID } from "@/lib/league";
 
 /**
  * High-level Riot API helpers for server-side use.
@@ -77,9 +78,6 @@ export async function apiGetMatchById(platform: string, matchId: string): Promis
 // Legacy higher-level helpers used by app/actions/players.ts
 // These wrap Prisma writes around the Riot API helpers.
 // ---------------------------------------------------------------------------
-
-// Queue IDs we care about (Solo/Duo = 420, Flex = 440)
-export const RANKED_QUEUE_IDS = [420, 440] as const;
 
 /**
  * Onboard a tracked player by Riot ID. Resolves account (puuid) and summoner, then creates DB record.
@@ -230,8 +228,8 @@ export async function findPendingMatches(player: SyncTarget, since: Date | null)
 
   // Sequential (not Promise.all) to avoid bursting the rate limit when syncing many players.
   const ids = [
-    ...(await list({ queue: RANKED_QUEUE_IDS[0] })),
-    ...(await list({ queue: RANKED_QUEUE_IDS[1] })),
+    ...(await list({ queue: SOLO_QUEUE_ID })),
+    ...(await list({ queue: FLEX_QUEUE_ID })),
   ];
   // Queue-filtered lists have occasionally come back empty for some accounts/regions;
   // only then ask again with Riot's broader "ranked" filter.
@@ -298,7 +296,7 @@ export async function syncMatchesForPlayer(
       throw e;
     }
     // Keep only ranked solo/flex games in DB for this sync path.
-    if (!RANKED_QUEUE_IDS.includes(matchDto.info.queueId as (typeof RANKED_QUEUE_IDS)[number])) {
+    if (!isRankedQueueId(matchDto.info.queueId)) {
       continue;
     }
 

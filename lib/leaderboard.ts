@@ -6,21 +6,6 @@
 import type { MatchPlayer, MatchTeam, RankSnapshot } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
-export const SOLO_QUEUE = "RANKED_SOLO_5x5";
-export const FLEX_QUEUE = "RANKED_FLEX_SR";
-export type RankedQueueType = typeof SOLO_QUEUE | typeof FLEX_QUEUE;
-export const RANKED_QUEUE_ID_BY_TYPE: Record<RankedQueueType, number> = {
-  [SOLO_QUEUE]: 420,
-  [FLEX_QUEUE]: 440,
-};
-export const QUEUE_LABEL_BY_TYPE: Record<RankedQueueType, string> = {
-  [SOLO_QUEUE]: "Solo / Duo",
-  [FLEX_QUEUE]: "Flex 5v5",
-};
-export const QUEUE_OPTIONS = [
-  { value: SOLO_QUEUE, label: "Solo / Duo" },
-  { value: FLEX_QUEUE, label: "Flex 5v5" },
-] as const;
 
 import { ESTIMATED_LP_LOSS, ESTIMATED_LP_WIN } from "@/lib/leaderboard-constants";
 
@@ -30,31 +15,9 @@ export function estimatedLpForMatch(win: boolean): number {
   return win ? ESTIMATED_LP_WIN : ESTIMATED_LP_LOSS;
 }
 
-// Tier order for sorting (lowest = worst)
-const TIER_ORDER: Record<string, number> = {
-  IRON: 0,
-  BRONZE: 1,
-  SILVER: 2,
-  GOLD: 3,
-  PLATINUM: 4,
-  EMERALD: 5,
-  DIAMOND: 6,
-  MASTER: 7,
-  GRANDMASTER: 8,
-  CHALLENGER: 9,
-};
-
-const RANK_ORDER: Record<string, number> = {
-  IV: 0,
-  III: 1,
-  II: 2,
-  I: 3,
-  "": 4, // Master+
-};
-
 function tierRankSortKey(tier: string, rank: string, lp: number): number {
-  const t = TIER_ORDER[tier] ?? -1;
-  const r = RANK_ORDER[rank] ?? -1;
+  const t = tierIndex(tier);
+  const r = divisionIndex(rank);
   return t * 10000 + r * 1000 + lp;
 }
 
@@ -214,7 +177,7 @@ export async function getRecentFormByPlayer(
   queueType: string = SOLO_QUEUE,
   take: number = 10
 ): Promise<Map<string, GameResult[]>> {
-  const queueId = queueType === FLEX_QUEUE ? 440 : 420;
+  const queueId = queueType === FLEX_QUEUE ? FLEX_QUEUE_ID : SOLO_QUEUE_ID;
   const players = await prisma.trackedPlayer.findMany({
     select: {
       id: true,
@@ -230,7 +193,7 @@ export async function getRecentFormByPlayer(
     players.map((p) => [
       p.id,
       p.matchParticipants.map((m): GameResult =>
-        m.earlySurrender || m.match.gameDuration < 210 ? "R" : m.win ? "W" : "L"
+        isRemake({ gameDuration: m.match.gameDuration, earlySurrender: m.earlySurrender }) ? "R" : m.win ? "W" : "L"
       ),
     ])
   );
@@ -336,6 +299,7 @@ import {
   type LpHistoryEntry,
 } from "@/lib/lp-history";
 import { computeChampionTrust, type ChampionTrustResult } from "@/lib/champion-trust";
+import { divisionIndex, FLEX_QUEUE, FLEX_QUEUE_ID, isRemake, SOLO_QUEUE, SOLO_QUEUE_ID, tierIndex } from "@/lib/league";
 
 /** Player fun/social stats; computed by derived-stats layer from existing DB data. */
 export type PlayerFunStats = DerivedPlayerStats;

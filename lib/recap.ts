@@ -5,15 +5,13 @@
  */
 
 import { prisma } from "@/lib/db";
-import { isRemake, lpChangeInWindow } from "@/lib/derived-stats";
+import { lpChangeInWindow } from "@/lib/derived-stats";
 import { getQueueRecommendationForPlayer } from "@/lib/queue-recommendation";
 import {
   getPlayerDetail,
-  RANKED_QUEUE_ID_BY_TYPE,
-  SOLO_QUEUE,
   getLastSnapshotsBefore,
-  type RankedQueueType,
 } from "@/lib/leaderboard";
+import { isRemake, RANKED_QUEUE_ID_BY_TYPE, type RankedQueueType, SOLO_QUEUE } from "@/lib/league";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Reusable time window for recap (inclusive). */

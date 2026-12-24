@@ -5,8 +5,7 @@
  */
 
 import { prisma } from "@/lib/db";
-
-const SOLO_DUO_QUEUE_ID = 420;
+import { SOLO_QUEUE_ID } from "@/lib/league";
 
 export interface DuoPlayer {
   id: string;
@@ -36,7 +35,7 @@ export async function getDuoStats(): Promise<DuoPair[]> {
   const participants = await prisma.matchParticipant.findMany({
     where: {
       match: {
-        queueId: SOLO_DUO_QUEUE_ID,
+        queueId: SOLO_QUEUE_ID,
       },
     },
     select: {

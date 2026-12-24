@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ChampionIcon, Panel, SectionTitle } from "@/components/lol";
 import { ESTIMATED_LP_LOSS, ESTIMATED_LP_WIN } from "@/lib/leaderboard-constants";
 import { cn, formatShortDate } from "@/lib/utils";
+import { FLEX_QUEUE_ID, isRemake, queueShortLabel, SOLO_QUEUE_ID } from "@/lib/league";
 
 export type RecentGame = {
   id: string;
@@ -43,7 +44,7 @@ export function RecentGames({ games }: { games: RecentGame[] }) {
 
   const filtered = useMemo(
     () =>
-      games.filter((g) => (filter === "solo" ? g.queueId === 420 : filter === "flex" ? g.queueId === 440 : true)),
+      games.filter((g) => (filter === "solo" ? g.queueId === SOLO_QUEUE_ID : filter === "flex" ? g.queueId === FLEX_QUEUE_ID : true)),
     [games, filter]
   );
   const shown = expanded ? filtered : filtered.slice(0, PAGE);
@@ -80,7 +81,7 @@ export function RecentGames({ games }: { games: RecentGame[] }) {
       ) : (
         <ul>
           {shown.map((g) => {
-            const remake = g.earlySurrender || g.gameDuration < 210;
+            const remake = isRemake(g);
             const mins = Math.max(1, g.gameDuration / 60);
             const kda = (g.kills + g.assists) / Math.max(1, g.deaths);
             const lp = remake ? null : g.lpChange;
@@ -107,7 +108,7 @@ export function RecentGames({ games }: { games: RecentGame[] }) {
                       </span>
                     </span>
                     <span className="truncate text-xs text-faint">
-                      {g.queueId === 440 ? "Flex" : "Solo"}
+                      {queueShortLabel(g.queueId)}
                       {g.teamPosition && ROLE[g.teamPosition] ? ` · ${ROLE[g.teamPosition]}` : ""} ·{" "}
                       {Math.round(mins)} min · {formatShortDate(g.gameStartAt)}
                     </span>

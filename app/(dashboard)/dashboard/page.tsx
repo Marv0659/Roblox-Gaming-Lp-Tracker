@@ -2,12 +2,10 @@ import Link from "next/link";
 import { Crown } from "lucide-react";
 import {
   currentStreak,
-  FLEX_QUEUE,
   getLeaderboard,
   getLeaderboardRegions,
   getRecentFormByPlayer,
   getRecentMatchFeed,
-  SOLO_QUEUE,
 } from "@/lib/leaderboard";
 import {
   closestRace,
@@ -22,11 +20,12 @@ import { getGlobalChampionTrustLeaderboards } from "@/lib/champion-trust-leaderb
 import { getTrackedPlayers } from "@/lib/players";
 import { getRecentRankEvents, withoutRepeatedPeaks } from "@/lib/rank-events";
 import { describeRankEvent } from "@/lib/rank-event-labels";
-import { isRemake } from "@/lib/derived-stats";
+
 import { getThrone, reignTime } from "@/lib/throne";
 import { cn, formatShortDate } from "@/lib/utils";
 import { ChampionIcon, FormStrip, Panel, prettyTier, ResultPill, SectionTitle, Segmented } from "@/components/lol";
 import { LadderList, LadderMini, LadderStairs, PlayerDot, signed } from "@/components/ladder";
+import { FLEX_QUEUE, isRemake, queueShortLabel, SOLO_QUEUE } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 
@@ -312,7 +311,7 @@ export default async function DashboardPage({
                       <span className="min-w-0 flex-1 text-[15px] leading-snug">
                         <span className="block truncate font-semibold">{g.gameName}</span>
                         <span className="block text-sm text-muted-foreground">
-                          {g.kills} / {g.deaths} / {g.assists} · {g.queueId === 440 ? "Flex" : "Solo"} · {dayLabel(g.gameStartAt)}
+                          {g.kills} / {g.deaths} / {g.assists} · {queueShortLabel(g.queueId)} · {dayLabel(g.gameStartAt)}
                         </span>
                       </span>
                       <ResultPill win={g.win} remake={isRemake(g)} />

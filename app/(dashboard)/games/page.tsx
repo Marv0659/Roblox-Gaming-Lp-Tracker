@@ -14,6 +14,7 @@ import {
 import { championLabel } from "@/lib/champion-names";
 import { cn, formatTime } from "@/lib/utils";
 import { ChampionIcon, Panel, Segmented } from "@/components/lol";
+import { queueShortLabel } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,7 @@ function GameRow({ game }: { game: Game }) {
         )}
         <span className="shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:w-40">
           <span className={cn("block text-[15px] font-bold", result.text)}>{result.label}</span>
-          {game.queueId === 440 ? "Flex" : "Solo"} · {Math.round(game.duration / 60)} min
+          {queueShortLabel(game.queueId)} · {Math.round(game.duration / 60)} min
           <span className="hidden sm:inline"> · {formatTime(game.startAt)}</span>
         </span>
       </Link>

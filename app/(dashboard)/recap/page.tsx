@@ -1,13 +1,9 @@
 import Link from "next/link";
 import { cn, formatDate, formatShortDate } from "@/lib/utils";
 import { getWeeklyRecap, type RecapHighlight, type StinkerEntry } from "@/lib/recap";
-import {
-  FLEX_QUEUE,
-  QUEUE_LABEL_BY_TYPE,
-  SOLO_QUEUE,
-  type RankedQueueType,
-} from "@/lib/leaderboard";
+
 import { Eyebrow, Panel, SectionTitle, Segmented } from "@/components/lol";
+import { FLEX_QUEUE, QUEUE_LABEL_BY_TYPE, type RankedQueueType, SOLO_QUEUE } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 
