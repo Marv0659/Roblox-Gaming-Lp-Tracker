@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { getGames } from "@/lib/cached-data";
 import {
   friendNames,
   GAME_FILTERS,
   GAMES_PER_PAGE,
-  getGames,
   groupByDay,
   MAX_GAMES_SHOWN,
   parseGameCount,

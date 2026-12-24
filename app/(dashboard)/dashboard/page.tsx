@@ -1,27 +1,30 @@
 import Link from "next/link";
 import { Crown } from "lucide-react";
-import {
-  currentStreak,
-  getLeaderboard,
-  getLeaderboardRegions,
-  getRecentFormByPlayer,
-  getRecentMatchFeed,
-} from "@/lib/leaderboard";
+import { currentStreak } from "@/lib/leaderboard";
 import {
   closestRace,
   LADDER_WINDOW_DAYS,
   ladderHeadline,
   ladderSteps,
   MAX_STAIRCASE_STEPS,
-  withLadderChange,
 } from "@/lib/ladder";
-import { getBeastestHolder, BEASTEST_TOOLTIP } from "@/lib/beastest";
-import { getGlobalChampionTrustLeaderboards } from "@/lib/champion-trust-leaderboard";
-import { getTrackedPlayers } from "@/lib/players";
-import { getRecentRankEvents, withoutRepeatedPeaks } from "@/lib/rank-events";
+import { BEASTEST_TOOLTIP } from "@/lib/beastest";
+import {
+  getBeastestHolder,
+  getGlobalChampionTrustLeaderboards,
+  getLeaderboard,
+  getLeaderboardRegions,
+  getRecentFormByPlayer,
+  getRecentMatchFeed,
+  getRecentRankEvents,
+  getThrone,
+  getTrackedPlayers,
+  withLadderChange,
+} from "@/lib/cached-data";
+import { withoutRepeatedPeaks } from "@/lib/rank-events";
 import { describeRankEvent } from "@/lib/rank-event-labels";
 
-import { getThrone, reignTime } from "@/lib/throne";
+import { reignTime } from "@/lib/throne";
 import { cn, formatShortDate } from "@/lib/utils";
 import { ChampionIcon, FormStrip, Panel, prettyTier, ResultPill, SectionTitle, Segmented } from "@/components/lol";
 import { LadderList, LadderMini, LadderStairs, PlayerDot, signed } from "@/components/ladder";

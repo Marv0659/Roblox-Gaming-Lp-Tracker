@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPlayerDetail } from "@/lib/leaderboard";
-import { getRecentRankEventsForPlayer } from "@/lib/rank-events";
+import { getBeastestHolder, getPlayerDetail, getRecentRankEventsForPlayer } from "@/lib/cached-data";
 import { describeRankEvent } from "@/lib/rank-event-labels";
 import { getPlayerBadges, getRoughPatchSummary, BADGE_TOOLTIPS } from "@/lib/player-badges";
-import { getBeastestHolder } from "@/lib/beastest";
 import type { ChampionTrustLabel } from "@/lib/champion-trust";
 import { getQueueRecommendationForPlayer, type QueueRecommendationResult } from "@/lib/queue-recommendation";
 import { mainRole } from "@/lib/rivals";

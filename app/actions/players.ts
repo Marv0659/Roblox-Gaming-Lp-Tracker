@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { clearCache } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import { onboardTrackedPlayer } from "@/lib/riot";
 import { isValidPlatform } from "@/lib/riot/regions";
@@ -45,6 +46,9 @@ export async function addTrackedPlayer(
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to add player.";
     return { ok: false, error: message };
+  } finally {
+    // Also after a failure: the player may have been saved before it.
+    clearCache();
   }
 }
 

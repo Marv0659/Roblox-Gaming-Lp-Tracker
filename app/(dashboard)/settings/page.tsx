@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { getRecentSyncLogs } from "@/lib/cached-data";
 import { formatDate, formatTime } from "@/lib/utils";
 import { Panel, SectionTitle } from "@/components/lol";
 
@@ -10,10 +10,6 @@ const TRIGGER_LABELS: Record<string, string> = {
   MANUAL_ALL: "Sync all",
   MANUAL_PLAYER: "Player sync",
 };
-
-function getRecentSyncLogs() {
-  return prisma.syncLog.findMany({ orderBy: { startedAt: "desc" }, take: 20 });
-}
 
 function duration(start: Date, end: Date | null): string {
   if (!end) return "—";

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { clearCache } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import { backfillLastHope } from "@/lib/last-hope/enrich";
 import {
@@ -17,6 +18,7 @@ const message = (e: unknown, fallback: string) => (e instanceof Error ? e.messag
 export async function backfillLastHopeGames(): Promise<Result<{ processed: number; remaining: number; errors: number }>> {
   try {
     const r = await backfillLastHope(15);
+    clearCache();
     revalidatePath(LAST_HOPE_PATH);
     return { ok: true, ...r };
   } catch (e) {
@@ -30,6 +32,7 @@ export async function addLastHopeGoal(metric: string, comparator: string, target
   if (!Number.isFinite(target)) return { ok: false, error: "Target must be a number." };
   try {
     await prisma.lastHopeGoal.create({ data: { metric, comparator, target } });
+    clearCache();
     revalidatePath(LAST_HOPE_PATH);
     return { ok: true };
   } catch (e) {
@@ -40,6 +43,7 @@ export async function addLastHopeGoal(metric: string, comparator: string, target
 export async function removeLastHopeGoal(id: string): Promise<Result> {
   try {
     await prisma.lastHopeGoal.update({ where: { id }, data: { active: false } });
+    clearCache();
     revalidatePath(LAST_HOPE_PATH);
     return { ok: true };
   } catch (e) {
@@ -62,6 +66,7 @@ export async function saveGameReview(participantId: string, tags: string[], note
       create: { participantId, tags: cleanTags, note: cleanNote },
       update: { tags: cleanTags, note: cleanNote },
     });
+    clearCache();
     revalidatePath(LAST_HOPE_PATH);
     return { ok: true };
   } catch (e) {

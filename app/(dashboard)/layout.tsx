@@ -1,18 +1,11 @@
 import { DashboardShell } from "@/components/dashboard-shell";
-import { prisma } from "@/lib/db";
-import { getSyncWarning } from "@/lib/sync/health";
+import { getSyncSummary, getSyncWarning } from "@/lib/cached-data";
 import { formatShortDate, formatTime } from "@/lib/utils";
 
 async function getSyncInfo(): Promise<{ lastSyncLabel: string; playersLabel: string }> {
-  const [lastSync, players] = await Promise.all([
-    prisma.syncLog
-      .findFirst({ where: { ok: true }, orderBy: { startedAt: "desc" }, select: { startedAt: true } })
-      .catch(() => null),
-    prisma.trackedPlayer.count(),
-  ]);
+  const { lastSyncAt: at, players } = await getSyncSummary();
   const playersLabel = `${players} player${players === 1 ? "" : "s"}`;
-  if (!lastSync) return { lastSyncLabel: "Not synced yet", playersLabel };
-  const at = lastSync.startedAt;
+  if (!at) return { lastSyncLabel: "Not synced yet", playersLabel };
   const today = formatShortDate(new Date()) === formatShortDate(at);
   return { lastSyncLabel: `Synced ${today ? formatTime(at) : `${formatShortDate(at)} ${formatTime(at)}`}`, playersLabel };
 }

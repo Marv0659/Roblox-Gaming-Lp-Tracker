@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Crown } from "lucide-react";
-import { getLeaderboard } from "@/lib/leaderboard";
-import { getThrone, reignTime, startCertainty, startDay, throneTime, type Reign } from "@/lib/throne";
+import { getLeaderboard, getThrone } from "@/lib/cached-data";
+import { reignTime, startCertainty, startDay, throneTime, type Reign } from "@/lib/throne";
 import { tierHex } from "@/lib/tier-colors";
 import { formatLongDay } from "@/lib/utils";
 import { Panel, SectionTitle, Segmented } from "@/components/lol";
@@ -29,7 +29,7 @@ export default async function ThronePage({ searchParams }: { searchParams: Promi
   const flex = (await searchParams).queue === FLEX_QUEUE;
   const queue = flex ? FLEX_QUEUE : SOLO_QUEUE;
   const now = new Date();
-  const [throne, players] = await Promise.all([getThrone(queue, now), getLeaderboard({ queue })]);
+  const [throne, players] = await Promise.all([getThrone(queue), getLeaderboard({ queue })]);
 
   const byId = new Map(players.map((p) => [p.id, p]));
   const name = (id: string) => byId.get(id)?.gameName ?? "Someone";
