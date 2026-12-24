@@ -38,7 +38,7 @@ function verdictText(label: string, badChampionName?: string): string {
 
 function PlayerName({ playerId, gameName, tagLine }: { playerId: string; gameName: string; tagLine: string }) {
   return (
-    <Link href={`/players/${playerId}`} className="truncate text-[17px] font-semibold hover:underline">
+    <Link href={`/players/${playerId}`} className="text-[17px] font-semibold break-words hover:underline">
       {gameName} <span className="font-medium text-faint">#{tagLine}</span>
     </Link>
   );
@@ -179,13 +179,13 @@ export default async function RecapPage({
               <SectionTitle>On the grind</SectionTitle>
               <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {topGrinders.map((p, i) => (
-                  <li key={p.playerId} className="flex min-w-0 flex-col gap-1 rounded-xl bg-surface-2 p-4">
+                  <li key={p.playerId} className="flex min-w-0 flex-col gap-1 rounded-xl bg-surface-2 px-3 py-4 sm:p-4">
                     <span className="font-display text-sm font-bold text-faint">#{i + 1}</span>
                     <span className="font-display text-3xl font-bold leading-none tabular-nums">{p.gamesPlayed}</span>
                     <span className="text-xs text-faint">
                       games{p.winrate != null ? ` · ${Math.round(p.winrate)}%` : ""}
                     </span>
-                    <Link href={`/players/${p.playerId}`} className="truncate text-sm font-semibold hover:underline">
+                    <Link href={`/players/${p.playerId}`} className="text-[13px] font-semibold break-words hover:underline sm:text-sm">
                       {p.gameName}
                     </Link>
                   </li>
@@ -209,7 +209,7 @@ export default async function RecapPage({
                       key={r.playerId}
                       className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-5 py-2.5 last:border-b-0"
                     >
-                      <Link href={`/players/${r.playerId}`} className="min-w-0 truncate text-sm font-semibold hover:underline">
+                      <Link href={`/players/${r.playerId}`} className="min-w-0 text-sm font-semibold break-words hover:underline">
                         {r.gameName} <span className="font-medium text-faint">#{r.tagLine}</span>
                       </Link>
                       <span className="flex shrink-0 items-baseline gap-3">
