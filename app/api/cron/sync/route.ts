@@ -5,8 +5,8 @@ import { syncAllPlayers, syncNextPlayerForCron } from "@/lib/sync";
  * Vercel Cron / external cron (cron-job.org): syncs tracked players.
  * Set CRON_SECRET in Vercel env; send Authorization: Bearer <CRON_SECRET>.
  *
- * - Default: sync **all** players (can exceed 30s — use for daily Vercel cron or high timeouts).
- * - `?mode=step`: sync **one** player per request (rotates). Use for cron-job.org 30s timeout.
+ * - Default: sync **all** players (what production uses, every 15 minutes).
+ * - `?mode=step`: sync **one** player per request (rotates). For when a full sync no longer fits cron-job.org's 30s timeout.
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
