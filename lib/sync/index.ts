@@ -5,7 +5,6 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { syncPlayer, type SyncPlayerOptions } from "@/lib/riot";
@@ -15,8 +14,7 @@ const SYNC_LOG_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 type SyncTrigger = "CRON_ALL" | "CRON_STEP" | "MANUAL_ALL" | "MANUAL_PLAYER";
 
 /**
- * Writes a SyncLog row around a sync run. Logging failures (e.g. table not migrated yet)
- * never fail the sync itself.
+ * Writes a SyncLog row around a sync run. Logging failures never fail the sync itself.
  */
 export async function logSyncRun(
   trigger: SyncTrigger,
@@ -46,59 +44,29 @@ export async function logSyncRun(
 
 const PLAYER_SYNC_LEASE_MS = 4 * 60 * 1000;
 
-function isPlayerSyncLeaseTableMissing(e: unknown): boolean {
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2010") {
-    const meta = typeof e.meta === "object" && e.meta != null ? e.meta : {};
-    const code = String((meta as Record<string, unknown>).code ?? "");
-    if (code === "42P01") return true;
-  }
-  const msg = e instanceof Error ? e.message : String(e);
-  return /PlayerSyncLease/i.test(msg) && /does not exist|relation .* does not exist/i.test(msg);
-}
-
-type SyncLease = {
-  acquired: boolean;
-  owner: string | null;
-  lockEnabled: boolean;
-};
-
-async function acquirePlayerSyncLease(playerId: string): Promise<SyncLease> {
+/** Returns the lease owner when taken, or null when another sync holds it. */
+async function acquirePlayerSyncLease(playerId: string): Promise<string | null> {
   const owner = randomUUID();
   const now = new Date();
   const expiresAt = new Date(now.getTime() + PLAYER_SYNC_LEASE_MS);
 
-  try {
-    // Takes the lease if it's free or expired; affects 0 rows when another sync holds it.
-    const taken = await prisma.$executeRaw`
+  // Takes the lease if it's free or expired; affects 0 rows when another sync holds it.
+  const taken = await prisma.$executeRaw`
       INSERT INTO "PlayerSyncLease" ("playerId", "owner", "createdAt", "expiresAt")
       VALUES (${playerId}, ${owner}, ${now}, ${expiresAt})
       ON CONFLICT ("playerId") DO UPDATE
       SET "owner" = EXCLUDED."owner", "createdAt" = EXCLUDED."createdAt", "expiresAt" = EXCLUDED."expiresAt"
       WHERE "PlayerSyncLease"."expiresAt" < EXCLUDED."createdAt"
-    `;
-    return { acquired: taken > 0, owner, lockEnabled: true };
-  } catch (e) {
-    if (isPlayerSyncLeaseTableMissing(e)) {
-      // Migration not deployed yet: continue without a DB lock instead of breaking sync.
-      return { acquired: true, owner: null, lockEnabled: false };
-    }
-    throw e;
-  }
+  `;
+  return taken > 0 ? owner : null;
 }
 
-async function releasePlayerSyncLease(playerId: string, owner: string | null): Promise<void> {
-  if (!owner) return;
-  try {
-    await prisma.$executeRaw`
-      DELETE FROM "PlayerSyncLease"
-      WHERE "playerId" = ${playerId}
-        AND "owner" = ${owner}
-    `;
-  } catch (e) {
-    if (!isPlayerSyncLeaseTableMissing(e)) {
-      throw e;
-    }
-  }
+async function releasePlayerSyncLease(playerId: string, owner: string): Promise<void> {
+  await prisma.$executeRaw`
+    DELETE FROM "PlayerSyncLease"
+    WHERE "playerId" = ${playerId}
+      AND "owner" = ${owner}
+  `;
 }
 
 type SyncOneOutcome =
@@ -110,15 +78,15 @@ export async function syncOneTrackedPlayer(
   trackedPlayerId: string,
   options?: SyncPlayerOptions
 ): Promise<SyncOneOutcome> {
-  let lease: SyncLease;
+  let owner: string | null;
   try {
-    lease = await acquirePlayerSyncLease(trackedPlayerId);
+    owner = await acquirePlayerSyncLease(trackedPlayerId);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not acquire sync lease.";
     return { status: "failed", error: message };
   }
 
-  if (!lease.acquired) {
+  if (!owner) {
     return { status: "skipped-locked" };
   }
 
@@ -129,7 +97,7 @@ export async function syncOneTrackedPlayer(
     const message = e instanceof Error ? e.message : "Sync failed.";
     return { status: "failed", error: message };
   } finally {
-    await releasePlayerSyncLease(trackedPlayerId, lease.lockEnabled ? lease.owner : null);
+    await releasePlayerSyncLease(trackedPlayerId, owner);
   }
 }
 
@@ -279,18 +247,6 @@ async function runSyncAll(): Promise<SyncAllResult> {
 
 const CRON_CURSOR_ID = "singleton";
 
-/** When `CronSyncState` table is missing on prod (migration not run), rotate by time slot (15 min). */
-const FALLBACK_ROLL_SLOT_MS = 15 * 60 * 1000;
-
-function isCronSyncTableMissing(e: unknown): boolean {
-  if (e instanceof Prisma.PrismaClientKnownRequestError) {
-    if (e.code === "P2021") return true;
-    if (e.code === "P1001" || e.code === "P1017") return true;
-  }
-  const msg = e instanceof Error ? e.message : String(e);
-  return /CronSyncState|cron_sync_state/i.test(msg) && /does not exist|Unknown model|not found/i.test(msg);
-}
-
 export type SyncNextPlayerResult =
   | {
       ok: true;
@@ -339,37 +295,20 @@ async function runSyncNextPlayer(): Promise<SyncNextPlayerResult> {
     }
 
     let nextIndex = 0;
-    let cursorFromDb = true;
-
-    try {
-      const state = await prisma.cronSyncState.findUnique({
-        where: { id: CRON_CURSOR_ID },
-      });
-      if (state?.lastPlayerId) {
-        const idx = players.findIndex((p) => p.id === state.lastPlayerId);
-        nextIndex = idx >= 0 ? (idx + 1) % players.length : 0;
-      }
-    } catch (e) {
-      if (!isCronSyncTableMissing(e)) throw e;
-      cursorFromDb = false;
-      nextIndex = Math.floor(Date.now() / FALLBACK_ROLL_SLOT_MS) % players.length;
+    const state = await prisma.cronSyncState.findUnique({ where: { id: CRON_CURSOR_ID } });
+    if (state?.lastPlayerId) {
+      const idx = players.findIndex((p) => p.id === state.lastPlayerId);
+      nextIndex = idx >= 0 ? (idx + 1) % players.length : 0;
     }
 
     const target = players[nextIndex]!;
 
     // Move on before syncing: a player that keeps failing or times out must not block the rest.
-    if (cursorFromDb) {
-      try {
-        await prisma.cronSyncState.upsert({
-          where: { id: CRON_CURSOR_ID },
-          create: { id: CRON_CURSOR_ID, lastPlayerId: target.id },
-          update: { lastPlayerId: target.id },
-        });
-      } catch (e) {
-        if (!isCronSyncTableMissing(e)) throw e;
-        // Table still missing: rotation uses time fallback until migrate deploy.
-      }
-    }
+    await prisma.cronSyncState.upsert({
+      where: { id: CRON_CURSOR_ID },
+      create: { id: CRON_CURSOR_ID, lastPlayerId: target.id },
+      update: { lastPlayerId: target.id },
+    });
 
     const outcome = await syncOneTrackedPlayer(target.id, bulkSyncOptions);
     if (outcome.status === "failed") {

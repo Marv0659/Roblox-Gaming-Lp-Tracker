@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChampionIcon, FormStrip, Panel, SectionTitle, Segmented } from "@/components/lol";
 import { PlayerDot } from "@/components/ladder";
-import { FLEX_QUEUE, getLeaderboard, SOLO_QUEUE } from "@/lib/leaderboard";
+import { getLeaderboard } from "@/lib/leaderboard";
 import { getTrackedPlayers } from "@/lib/players";
 import { lpDiff, prettyTier } from "@/lib/rank-utils";
 import {
@@ -29,6 +29,7 @@ import { rivalsHref } from "./href";
 import { LpRaceChart } from "./lp-race-chart";
 import { PlayerPicker } from "./player-picker";
 import { SideMark } from "./sides";
+import { FLEX_QUEUE, SOLO_QUEUE } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 

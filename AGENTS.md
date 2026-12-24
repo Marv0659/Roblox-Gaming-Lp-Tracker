@@ -8,6 +8,7 @@ A private League of Legends ranked tracker for about 15 friends in Denmark. The 
 - To try the app, use `npm run dev:test`. It starts a throwaway database with made-up players. Add `-- -p 3200` if port 3000 is taken.
 - `.env` in the main folder points at the real, live database. `npm run dev` and most Prisma commands use it, so syncing or adding a player there changes real data. Ask the owner before anything that writes to it, including migrations.
 - A migration has to be applied to the live database before the code that needs it is merged, or syncs fail in between.
+- Rank order, the two ranked queues and the remake rule live in `lib/league.ts`. Use it instead of writing `420`, `"RANKED_SOLO_5x5"` or a tier list again.
 - One fix or feature per pull request, on its own branch. Several sessions often work at once, so stay within the files your task needs.
 
 ## Decisions already made
@@ -15,6 +16,7 @@ A private League of Legends ranked tracker for about 15 friends in Denmark. The 
 - `lib/last-hope/` and `app/(dashboard)/LastHope/` belong to Kundayi, a collaborator. Changes there need their agreement.
 - No betting, not even with fake coins, and no home-made skill rating (MMR/ELO): Riot's rules forbid both, and the API key could be lost.
 - No Discord bot or automatic Discord posts. The owner turned that down.
+- No passwords, logins or accounts. The owner turned that down too. Against misuse, use limits that need no password.
 - Strangers in a match are shown as champions only. Their names are not stored.
 - LP gained or lost in a single game is shown as real only when it is certain which game caused it. Otherwise it is marked as an estimate.
 - Days and weeks follow Danish time (`Europe/Copenhagen`); the servers run on UTC.

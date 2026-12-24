@@ -18,8 +18,7 @@ import {
   type RankSnapshotInput,
   type MatchParticipantInput,
 } from "@/lib/derived-stats";
-
-const SOLO_QUEUE = "RANKED_SOLO_5x5";
+import { SOLO_QUEUE } from "@/lib/league";
 
 const WINDOW_7D_DAYS = 7;
 const WINDOW_PEAK_DAYS = 30;

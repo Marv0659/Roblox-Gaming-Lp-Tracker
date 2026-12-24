@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPlayerDetail, SOLO_QUEUE } from "@/lib/leaderboard";
+import { getPlayerDetail } from "@/lib/leaderboard";
 import { getRecentRankEventsForPlayer } from "@/lib/rank-events";
 import { describeRankEvent } from "@/lib/rank-event-labels";
 import { getPlayerBadges, getRoughPatchSummary, BADGE_TOOLTIPS } from "@/lib/player-badges";
@@ -26,6 +26,7 @@ import { SyncButton } from "./sync-button";
 import { ViewSwitcher } from "./view-switcher";
 import { RecentGames } from "./recent-games";
 import { isLastHopePlayer, LAST_HOPE_PATH } from "@/lib/last-hope/config";
+import { isRemake, SOLO_QUEUE } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,7 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
   const verdict = getQueueRecommendationForPlayer(player);
   const role = mainRole(player.recentMatches.map((m) => m.teamPosition));
 
-  const played = player.recentMatches.filter((m) => !(m.earlySurrender || m.gameDuration < 210));
+  const played = player.recentMatches.filter((m) => !isRemake(m));
   const record = (n: number) => {
     const slice = played.slice(0, n);
     const wins = slice.filter((m) => m.win).length;

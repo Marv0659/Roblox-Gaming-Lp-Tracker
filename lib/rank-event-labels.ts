@@ -5,6 +5,7 @@
 import type { RankEventType } from "@/lib/rank-events";
 import type { RankEventDisplay } from "@/lib/rank-events";
 import { prettyTier } from "@/lib/rank-utils";
+import { FLEX_QUEUE } from "@/lib/league";
 
 export const RANK_EVENT_LABELS: Record<RankEventType, string> = {
   PLACED: "Placed",
@@ -52,7 +53,7 @@ export function describeRankEvent(e: RankEventDisplay): {
   text: string;
 } {
   const rank = prettyTier(e.tierAfter, e.rankAfter);
-  const queue = e.queueType === "RANKED_FLEX_SR" ? " in Flex" : "";
+  const queue = e.queueType === FLEX_QUEUE ? " in Flex" : "";
   switch (e.eventType) {
     case "PROMOTED":
       return { kind: "Up", tone: "up", text: `promoted to ${rank}${queue}` };

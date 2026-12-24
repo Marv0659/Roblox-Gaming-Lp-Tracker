@@ -8,13 +8,9 @@ import {
   type SessionRecapData,
   type SessionWindowPreset,
 } from "@/lib/session-recap";
-import {
-  FLEX_QUEUE,
-  QUEUE_LABEL_BY_TYPE,
-  SOLO_QUEUE,
-  type RankedQueueType,
-} from "@/lib/leaderboard";
+
 import { Eyebrow, Panel, ResultPill, SectionTitle, Segmented } from "@/components/lol";
+import { FLEX_QUEUE, QUEUE_LABEL_BY_TYPE, type RankedQueueType, SOLO_QUEUE } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 

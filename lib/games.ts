@@ -5,8 +5,9 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { isRemake } from "@/lib/derived-stats";
+
 import { formatDate, formatLongDay } from "@/lib/utils";
+import { FLEX_QUEUE_ID, isRemake, SOLO_QUEUE_ID } from "@/lib/league";
 
 export const GAME_FILTERS = [
   { value: "all", label: "All" },
@@ -81,8 +82,8 @@ export function friendNames(friends: { gameName: string }[]): string {
 // ---- DB ----
 
 async function whereFor(filter: GameFilter): Promise<Prisma.MatchWhereInput> {
-  if (filter === "solo") return { queueId: 420 };
-  if (filter === "flex") return { queueId: 440 };
+  if (filter === "solo") return { queueId: SOLO_QUEUE_ID };
+  if (filter === "flex") return { queueId: FLEX_QUEUE_ID };
   if (filter === "together") {
     const shared = await prisma.matchParticipant.groupBy({
       by: ["matchId"],

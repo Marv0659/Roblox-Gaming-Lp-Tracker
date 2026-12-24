@@ -7,20 +7,7 @@ import { prisma } from "@/lib/db";
 import { daysAgo, lpChangeInWindow } from "@/lib/derived-stats";
 import { getLastSnapshotsBefore, type LeaderboardEntry } from "@/lib/leaderboard";
 import { prettyTier, rankToLadderLp } from "@/lib/rank-utils";
-
-/** Lowest to highest. */
-export const TIERS = [
-  "IRON",
-  "BRONZE",
-  "SILVER",
-  "GOLD",
-  "PLATINUM",
-  "EMERALD",
-  "DIAMOND",
-  "MASTER",
-  "GRANDMASTER",
-  "CHALLENGER",
-] as const;
+import { tierIndex, TIERS } from "@/lib/league";
 
 export const LADDER_WINDOW_DAYS = 30;
 /** Names listed on a step before "+n more". */
@@ -49,7 +36,7 @@ const TOP_STEP = TIERS.indexOf("MASTER");
 
 /** Which step a tier stands on; -1 when unknown. */
 function stepIndex(tier: string | null): number {
-  return Math.min(TIERS.indexOf(tier as (typeof TIERS)[number]), TOP_STEP);
+  return Math.min(tierIndex(tier), TOP_STEP);
 }
 
 /** Splits entries by their own tier, in the order they come. */
@@ -89,8 +76,6 @@ export function stepHeights(steps: LadderStep[]): number[] {
 function lpGap(a: LadderEntry, b: LadderEntry): number {
   return rankToLadderLp(a) - rankToLadderLp(b);
 }
-
-const tierIndex = (tier: string | null) => TIERS.indexOf(tier as (typeof TIERS)[number]);
 
 export function ladderHeadline(entries: LadderEntry[], flex: boolean): { title: string; sub: string } {
   const [first, second] = entries;

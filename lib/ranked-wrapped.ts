@@ -5,7 +5,7 @@
 
 import { formatDate } from "@/lib/utils";
 import { prisma } from "@/lib/db";
-import { SOLO_QUEUE } from "@/lib/leaderboard";
+
 import {
   computeDerivedPlayerStats,
   computeChampionStats,
@@ -27,9 +27,9 @@ import {
   buildPlayerNarrative,
   buildGroupNarrative,
 } from "@/lib/ranked-wrapped-narrative";
+import { isRankedQueueId, isRemake, SOLO_QUEUE } from "@/lib/league";
 
-// ---- Queues & tunable thresholds ----
-export const RANKED_QUEUE_IDS: readonly number[] = [420, 440];
+// ---- Tunable thresholds ----
 
 const MIN_GAMES_DUO = 3;
 const MIN_GAMES_WINRATE = 8;
@@ -69,10 +69,6 @@ function inDateRange(d: Date, scope: RankedWrappedScope): boolean {
   if (scope.kind === "all") return true;
   const t = d.getTime();
   return t >= scope.start.getTime() && t <= scope.end.getTime();
-}
-
-function isRankedQueue(queueId: number): boolean {
-  return RANKED_QUEUE_IDS.includes(queueId);
 }
 
 // ---------------------------------------------------------------------------
@@ -341,7 +337,7 @@ function buildPlayer(
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
   const rankedParts = raw.matchParts.filter(
-    (p) => isRankedQueue(p.queueId) && inDateRange(p.gameStartAt, scope)
+    (p) => isRankedQueueId(p.queueId) && inDateRange(p.gameStartAt, scope)
   );
   const rankedAsc = [...rankedParts].sort(
     (a, b) => a.gameStartAt.getTime() - b.gameStartAt.getTime()
@@ -362,7 +358,7 @@ function buildPlayer(
   );
 
   const winsChrono = rankedAsc
-    .filter((m) => m.gameDuration >= 210)
+    .filter((m) => !isRemake(m))
     .map((m) => m.win);
 
   const snapInputs: RankSnapshotInput[] = raw.rankSnapshots.map((s) => ({

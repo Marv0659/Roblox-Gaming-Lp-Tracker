@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   currentLossStreak,
   currentWinStreak,
-  isRemake,
   lpChangeInWindow,
   lpGainedInWindow,
   snapshotsForWindow,
   winrateLastN,
   type MatchParticipantInput,
 } from "@/lib/derived-stats";
+import { isRemake } from "@/lib/league";
 
 function m(win: boolean, gameDuration = 1800): MatchParticipantInput {
   return { win, championName: "Ahri", kills: 1, deaths: 1, assists: 1, gameStartAt: new Date(), gameDuration };

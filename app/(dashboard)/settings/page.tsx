@@ -11,13 +11,8 @@ const TRIGGER_LABELS: Record<string, string> = {
   MANUAL_PLAYER: "Player sync",
 };
 
-async function getRecentSyncLogs() {
-  try {
-    return await prisma.syncLog.findMany({ orderBy: { startedAt: "desc" }, take: 20 });
-  } catch {
-    // Table not migrated yet.
-    return null;
-  }
+function getRecentSyncLogs() {
+  return prisma.syncLog.findMany({ orderBy: { startedAt: "desc" }, take: 20 });
 }
 
 function duration(start: Date, end: Date | null): string {
@@ -44,11 +39,7 @@ export default async function SettingsPage() {
         <div className="border-b border-border px-5 py-4">
           <SectionTitle>Recent syncs</SectionTitle>
         </div>
-        {logs === null ? (
-          <p className="px-5 py-6 text-sm text-muted-foreground">
-            Sync log table missing. Run <code className="text-foreground">prisma migrate deploy</code>.
-          </p>
-        ) : logs.length === 0 ? (
+        {logs.length === 0 ? (
           <p className="px-5 py-6 text-sm text-muted-foreground">No syncs recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">

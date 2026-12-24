@@ -5,6 +5,7 @@
  */
 
 import { lpDiff, rankToLadderLp } from "@/lib/rank-utils";
+import { QUEUE_TYPE_BY_ID } from "@/lib/league";
 
 // ---- Input types (minimal; callers map from Prisma) ----
 
@@ -115,7 +116,7 @@ export function associateMatchesWithDeltas(
     const toT = d.to.createdAt.getTime();
     const inBetween = matches.filter((m) => {
       const t = m.gameStartAt.getTime();
-      return QUEUE_ID_TO_QUEUE_TYPE[m.queueId] === d.to.queueType && t > fromT && t <= toT;
+      return QUEUE_TYPE_BY_ID[m.queueId] === d.to.queueType && t > fromT && t <= toT;
     }).length;
     d.matchesInBetween = inBetween;
     d.attribution = inBetween === 1 ? "single_match" : "interval";
@@ -245,12 +246,6 @@ export function getBiggestDrop(
 
 // ---- Per-match LP ----
 
-/** Riot queue id → league queueType used by rank snapshots. */
-export const QUEUE_ID_TO_QUEUE_TYPE: Record<number, string> = {
-  420: "RANKED_SOLO_5x5",
-  440: "RANKED_FLEX_SR",
-};
-
 /**
  * Real LP change for one match, or null when it can't be attributed.
  * Needs a snapshot of the match's own queue before and after the game, with exactly one
@@ -260,7 +255,7 @@ export function lpChangeForMatch(
   match: { gameStartAt: Date; queueId: number },
   snapshots: SnapshotLike[]
 ): number | null {
-  const queueType = QUEUE_ID_TO_QUEUE_TYPE[match.queueId];
+  const queueType = QUEUE_TYPE_BY_ID[match.queueId];
   if (!queueType) return null;
   const t = match.gameStartAt.getTime();
   const queueSnaps = snapshots

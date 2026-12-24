@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Crown } from "lucide-react";
-import { FLEX_QUEUE, getLeaderboard, SOLO_QUEUE } from "@/lib/leaderboard";
+import { getLeaderboard } from "@/lib/leaderboard";
 import { getThrone, reignTime, startCertainty, startDay, throneTime, type Reign } from "@/lib/throne";
 import { tierHex } from "@/lib/tier-colors";
 import { formatLongDay } from "@/lib/utils";
 import { Panel, SectionTitle, Segmented } from "@/components/lol";
 import { PlayerDot } from "@/components/ladder";
+import { FLEX_QUEUE, SOLO_QUEUE } from "@/lib/league";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Throne · Dethrone" };

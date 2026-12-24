@@ -8,7 +8,6 @@ import { prisma } from "@/lib/db";
 import {
   averageKda,
   computeChampionStats,
-  isRemake,
   lpChangeInWindow,
   snapshotLadderLp,
   snapshotsForWindow,
@@ -16,9 +15,10 @@ import {
   type MatchParticipantInput,
 } from "@/lib/derived-stats";
 import { closestRace } from "@/lib/ladder";
-import { RANKED_QUEUE_ID_BY_TYPE, type LeaderboardEntry, type RankedQueueType } from "@/lib/leaderboard";
+import { type LeaderboardEntry } from "@/lib/leaderboard";
 import type { SnapshotLike } from "@/lib/lp-history";
 import { lpDiff, prettyTier } from "@/lib/rank-utils";
+import { isRemake, RANKED_QUEUE_ID_BY_TYPE, type RankedQueueType } from "@/lib/league";
 
 /** Averages cover this many of the latest games, or all of them when fewer are saved. */
 export const STAT_GAMES = 50;

@@ -5,7 +5,7 @@
  */
 
 import { prisma } from "@/lib/db";
-import { REMAKE_THRESHOLD_SECONDS } from "@/lib/derived-stats";
+import { isRemake } from "@/lib/league";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DAYS_PER_WEEK = 7;
@@ -54,9 +54,7 @@ export function qualifiesForBeastest(
   matches: MatchInput[],
   now: Date = new Date()
 ): boolean {
-  const validMatches = matches.filter(
-    (m) => m.gameDuration >= REMAKE_THRESHOLD_SECONDS
-  );
+  const validMatches = matches.filter((m) => !isRemake(m));
   const ranges = getWeekRanges(now);
   const cutoff = now.getTime() - WEEKS_REQUIRED * DAYS_PER_WEEK * MS_PER_DAY;
   const inWindow = validMatches.filter((m) => m.gameStartAt.getTime() >= cutoff);
@@ -92,7 +90,7 @@ export function selectBeastestHolder(
 
   for (const p of qualifiers) {
     const inWeek0 = p.matches
-      .filter((m) => m.gameDuration >= REMAKE_THRESHOLD_SECONDS)
+      .filter((m) => !isRemake(m))
       .filter((m) => {
         const t = m.gameStartAt.getTime();
         return t >= week0Start && t < week0End;
