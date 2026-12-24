@@ -3,6 +3,7 @@ import { FormStrip } from "@/components/lol";
 import type { GameResult } from "@/lib/leaderboard";
 import {
   emptyStepNote,
+  groupByTier,
   LADDER_WINDOW_DAYS,
   MAX_NAMES_PER_STEP,
   stepHeights,
@@ -67,14 +68,14 @@ export function LadderStairs({ steps, leaderId }: { steps: LadderStep[]; leaderI
   return (
     <div>
       <div className="flex items-end gap-2">
-        {steps.map(({ tier, entries }, i) =>
+        {steps.map(({ tier, label, entries }, i) =>
           entries.length === 0 ? (
             <div key={tier} className="min-w-0 flex-1">
               <div
                 className="rounded-t-[20px] rounded-b-lg border-2 border-dashed border-border px-3 py-3 text-sm text-muted-foreground"
                 style={{ height: heights[i] }}
               >
-                <div className="font-semibold">{prettyTier(tier)}</div>
+                <div className="font-semibold">{label}</div>
                 <p className="mt-1.5">{emptyStepNote(tier, all)}</p>
               </div>
             </div>
@@ -91,7 +92,7 @@ export function LadderStairs({ steps, leaderId }: { steps: LadderStep[]; leaderI
                   >
                     <PlayerDot
                       name={e.gameName}
-                      tier={tier}
+                      tier={e.tier}
                       size={34}
                       className={cn(steps.length <= 6 && "min-[1101px]:size-[42px]! min-[1101px]:text-[15px]!")}
                     />
@@ -100,27 +101,36 @@ export function LadderStairs({ steps, leaderId }: { steps: LadderStep[]; leaderI
                 ))}
               </div>
               <div
-                className="rounded-t-[20px] rounded-b-lg px-2.5 py-3 text-sm min-[1101px]:px-3"
-                style={{ height: heights[i], background: tierHex(tier), color: TIER_INK }}
+                className="flex flex-col overflow-hidden rounded-t-[20px] rounded-b-lg text-sm"
+                style={{ height: heights[i], color: TIER_INK }}
               >
-                <div className="font-semibold">{prettyTier(tier)}</div>
-                <ul className="mt-1">
-                  {entries.slice(0, MAX_NAMES_PER_STEP).map((e) => (
-                    <li key={e.id}>
-                      <Link href={`/players/${e.id}`} className="flex justify-between gap-1.5 text-[13px] leading-[27px] hover:underline min-[1101px]:text-sm">
-                        <span title={e.gameName} className="truncate font-bold">
-                          {e.gameName}
-                        </span>
-                        <span className="hidden shrink-0 font-medium whitespace-nowrap min-[1101px]:inline">{shortRank(e)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                {entries.length > MAX_NAMES_PER_STEP && (
-                  <a href="#standings" className="font-semibold leading-[27px] underline underline-offset-2">
-                    +{entries.length - MAX_NAMES_PER_STEP} more
-                  </a>
-                )}
+                {/* One layer per tier; only the shared top step can have more than one. */}
+                {groupByTier(entries.slice(0, MAX_NAMES_PER_STEP)).map((group, g, groups) => (
+                  <div
+                    key={group.tier}
+                    className={cn("px-2.5 min-[1101px]:px-3", g === 0 ? "pt-3" : "pt-2", g === groups.length - 1 ? "flex-1 pb-3" : "pb-2")}
+                    style={{ background: tierHex(group.tier) }}
+                  >
+                    <div className="truncate font-semibold">{prettyTier(group.tier)}</div>
+                    <ul className="mt-1">
+                      {group.entries.map((e) => (
+                        <li key={e.id}>
+                          <Link href={`/players/${e.id}`} className="flex justify-between gap-1.5 text-[13px] leading-[27px] hover:underline min-[1101px]:text-sm">
+                            <span title={e.gameName} className="truncate font-bold">
+                              {e.gameName}
+                            </span>
+                            <span className="hidden shrink-0 font-medium whitespace-nowrap min-[1101px]:inline">{shortRank(e)}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    {g === groups.length - 1 && entries.length > MAX_NAMES_PER_STEP && (
+                      <a href="#standings" className="font-semibold leading-[27px] underline underline-offset-2">
+                        +{entries.length - MAX_NAMES_PER_STEP} more
+                      </a>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           )
@@ -131,12 +141,24 @@ export function LadderStairs({ steps, leaderId }: { steps: LadderStep[]; leaderI
   );
 }
 
+/** The step's colour, or a layer per tier, sized by how many are on each. */
+function stepBackground(entries: LadderEntry[]): string {
+  let from = 0;
+  const layers = groupByTier(entries).map((g) => {
+    const to = from + (g.entries.length / entries.length) * 100;
+    const layer = `${tierHex(g.tier)} ${from}% ${to}%`;
+    from = to;
+    return layer;
+  });
+  return `linear-gradient(${layers.join(", ")})`;
+}
+
 /** Small staircase without names: how many of you are on each rank. */
 export function LadderMini({ steps }: { steps: LadderStep[] }) {
   const last = steps.length - 1;
   return (
     <ul aria-label="Players per rank" className="flex items-end gap-1">
-      {steps.map(({ tier, entries }, i) => (
+      {steps.map(({ tier, label, entries }, i) => (
         <li key={tier} className="min-w-0 flex-1 text-center">
           <span
             className={cn(
@@ -145,13 +167,13 @@ export function LadderMini({ steps }: { steps: LadderStep[] }) {
             )}
             style={{
               height: 30 + Math.round((i / Math.max(1, last)) * 62),
-              ...(entries.length > 0 ? { background: tierHex(tier), color: TIER_INK } : {}),
+              ...(entries.length > 0 ? { background: stepBackground(entries), color: TIER_INK } : {}),
             }}
           >
             {entries.length > 0 ? entries.length : <span className="sr-only">0</span>}
           </span>
           <span className={cn("mt-1 block truncate text-[11px] text-muted-foreground", steps.length > 7 && "sr-only")}>
-            {prettyTier(tier)}
+            {label}
           </span>
         </li>
       ))}
@@ -161,7 +183,7 @@ export function LadderMini({ steps }: { steps: LadderStep[] }) {
 
 /** Everyone grouped by rank, best first. The phone version of the standings. */
 export function LadderList({ steps, form }: { steps: LadderStep[]; form: Map<string, GameResult[]> }) {
-  const used = steps.filter((s) => s.entries.length > 0).reverse();
+  const used = [...steps].reverse().flatMap((s) => groupByTier(s.entries));
   return (
     <div>
       {used.map(({ tier, entries }) => (
