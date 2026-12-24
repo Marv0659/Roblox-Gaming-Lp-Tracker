@@ -5,9 +5,11 @@ vi.mock("@/lib/db", () => ({ prisma: {} }));
 import {
   closestRace,
   emptyStepNote,
+  groupByTier,
   ladderHeadline,
   ladderSteps,
   MAX_NAMES_PER_STEP,
+  MAX_STAIRCASE_STEPS,
   stepHeights,
   type LadderEntry,
 } from "@/lib/ladder";
@@ -31,8 +33,16 @@ describe("ladderSteps", () => {
     ]);
   });
 
-  it("has nothing above Challenger, and copes with nobody ranked", () => {
-    expect(ladderSteps([entry("a", "CHALLENGER", "I", 900)]).map((s) => s.tier)).toEqual(["CHALLENGER"]);
+  it("puts Master, Grandmaster and Challenger on one top step, best first", () => {
+    const steps = ladderSteps([entry("c", "CHALLENGER", "I", 900), entry("g", "GRANDMASTER", "I", 500), entry("m", "MASTER", "I", 20), ma, ta]);
+    expect(steps).toHaveLength(MAX_STAIRCASE_STEPS);
+    expect(steps.at(-1)).toMatchObject({ tier: "MASTER", label: "Master+" });
+    expect(groupByTier(steps.at(-1)!.entries).map((g) => [g.tier, g.entries.length])).toEqual([["CHALLENGER", 1], ["GRANDMASTER", 1], ["MASTER", 1]]);
+  });
+
+  it("only says Master+ when somebody is above Master, and copes with nobody ranked", () => {
+    expect(ladderSteps([entry("m", "MASTER", "I", 20)]).map((s) => s.label)).toEqual(["Master"]);
+    expect(ladderSteps([entry("d", "DIAMOND", "I", 20)]).map((s) => s.label)).toEqual(["Diamond", "Master"]);
     expect(ladderSteps([])).toEqual([]);
   });
 });
@@ -77,5 +87,7 @@ describe("closestRace and emptyStepNote", () => {
   it("says who used to hold an empty rank", () => {
     expect(emptyStepNote("DIAMOND", [ma, mna])).toBe("Empty. Maccen99 was here 30 days ago.");
     expect(emptyStepNote("MASTER", [ma, mna])).toBe("Nobody yet.");
+    expect(emptyStepNote("MASTER", [{ ...ma, tierBefore: "GRANDMASTER" }])).toBe("Empty. Maccen99 was here 30 days ago.");
+    expect(emptyStepNote("MASTER", [{ ...ma, tierBefore: null }])).toBe("Nobody yet.");
   });
 });

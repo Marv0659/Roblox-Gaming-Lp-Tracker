@@ -35,32 +35,52 @@ export type LadderEntry = LeaderboardEntry & {
   tierBefore: string | null;
 };
 
-export interface LadderStep {
+export interface TierGroup {
   tier: string;
   entries: LadderEntry[];
 }
 
+/** One step. Master, Grandmaster and Challenger share the top one, as they share one LP ladder. */
+export interface LadderStep extends TierGroup {
+  label: string;
+}
+
+const TOP_STEP = TIERS.indexOf("MASTER");
+
+/** Which step a tier stands on; -1 when unknown. */
+function stepIndex(tier: string | null): number {
+  return Math.min(TIERS.indexOf(tier as (typeof TIERS)[number]), TOP_STEP);
+}
+
+/** Splits entries by their own tier, in the order they come. */
+export function groupByTier(entries: LadderEntry[]): TierGroup[] {
+  return [...new Set(entries.map((e) => e.tier))].map((tier) => ({ tier, entries: entries.filter((e) => e.tier === tier) }));
+}
+
 /** Every rank from the lowest one in use to one above the highest, lowest first. Entries stay in ladder order. */
 export function ladderSteps(entries: LadderEntry[]): LadderStep[] {
-  const used = entries.map((e) => TIERS.indexOf(e.tier as (typeof TIERS)[number])).filter((i) => i >= 0);
+  const used = entries.map((e) => stepIndex(e.tier)).filter((i) => i >= 0);
   if (used.length === 0) return [];
-  const last = Math.min(Math.max(...used) + 1, TIERS.length - 1);
-  return TIERS.slice(Math.min(...used), last + 1).map((tier) => ({
-    tier,
-    entries: entries.filter((e) => e.tier === tier),
-  }));
+  const last = Math.min(Math.max(...used) + 1, TOP_STEP);
+  return TIERS.slice(Math.min(...used), last + 1).map((tier) => {
+    const here = entries.filter((e) => stepIndex(e.tier) === stepIndex(tier));
+    return { tier, entries: here, label: here.some((e) => e.tier !== tier) ? `${prettyTier(tier)}+` : prettyTier(tier) };
+  });
 }
 
 const STEP_RISE = 28;
 const STEP_MIN = 120;
 const NAME_ROW = 27;
 const STEP_CHROME = 58;
+/** Extra height for each further tier on the shared top step: its own name and some air. */
+const TIER_LAYER = 40;
 
 /** Pixel height per step: each is higher than the one below, and tall enough for its names. */
 export function stepHeights(steps: LadderStep[]): number[] {
   const needed = steps.map(({ entries }) => {
     const rows = Math.min(entries.length, MAX_NAMES_PER_STEP) + (entries.length > MAX_NAMES_PER_STEP ? 1 : 0);
-    return STEP_CHROME + rows * NAME_ROW;
+    const layers = groupByTier(entries.slice(0, MAX_NAMES_PER_STEP)).length;
+    return STEP_CHROME + rows * NAME_ROW + Math.max(0, layers - 1) * TIER_LAYER;
   });
   const base = Math.max(STEP_MIN, ...needed.map((h, i) => h - i * STEP_RISE));
   return steps.map((_, i) => base + i * STEP_RISE);
@@ -108,7 +128,7 @@ export function closestRace(entries: LadderEntry[]): { ahead: LadderEntry; behin
 
 /** What to write on a rank nobody holds: who was there when the window opened, if anyone. */
 export function emptyStepNote(tier: string, entries: LadderEntry[]): string {
-  const were = entries.filter((e) => e.tierBefore === tier).map((e) => e.gameName);
+  const were = entries.filter((e) => e.tierBefore != null && stepIndex(e.tierBefore) === stepIndex(tier)).map((e) => e.gameName);
   if (were.length === 0) return "Nobody yet.";
   if (were.length > 2) return `Empty. ${were.length} of you were here ${LADDER_WINDOW_DAYS} days ago.`;
   return `Empty. ${were.join(" and ")} ${were.length === 1 ? "was" : "were"} here ${LADDER_WINDOW_DAYS} days ago.`;
