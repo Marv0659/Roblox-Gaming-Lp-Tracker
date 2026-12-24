@@ -27,6 +27,7 @@ const SECTIONS: { label: string; icon: ComponentType<{ className?: string }>; pa
     pages: [
       { href: "/players", label: "Everyone" },
       { href: "/duos", label: "Duos" },
+      { href: "/rivals", label: "Rivals" },
     ],
   },
   {
