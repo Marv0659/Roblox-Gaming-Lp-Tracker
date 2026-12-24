@@ -5,10 +5,12 @@ const db = vi.hoisted(() => ({
   match: { findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
   rankSnapshot: { findFirst: vi.fn(), create: vi.fn() },
 }));
+const account = vi.hoisted(() => ({ getAccountByPuuid: vi.fn(), getAccountByRiotId: vi.fn() }));
 const riot = vi.hoisted(() => ({ getMatchIdsByPuuid: vi.fn(), getMatchById: vi.fn() }));
 
 vi.mock("@/lib/db", () => ({ prisma: db }));
 vi.mock("@/lib/riot/match", () => riot);
+vi.mock("@/lib/riot/account", () => account);
 vi.mock("@/lib/riot/league", () => ({ getLeagueEntriesByPuuid: vi.fn(async () => []) }));
 vi.mock("@/lib/last-hope/enrich", () => ({ enrichNewMatchForLastHope: vi.fn() }));
 
@@ -17,7 +19,7 @@ import { RiotApiError } from "@/lib/riot/client";
 import { fetchAllPages, oldestFirst, syncStartTimeSeconds } from "@/lib/riot/sync-helpers";
 
 const lastSyncedAt = new Date("2026-12-14T20:00:00Z");
-const player = { id: "a", puuid: "pa", region: "euw1", routingRegion: "europe", lastSyncedAt };
+const player = { id: "a", puuid: "pa", region: "euw1", routingRegion: "europe", gameName: "mNa", tagLine: "yurrr", lastSyncedAt };
 
 function matchDto(id: string) {
   return {
@@ -45,6 +47,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   db.trackedPlayer.findUnique.mockResolvedValue(player);
   db.trackedPlayer.findMany.mockResolvedValue([{ id: "a", puuid: "pa" }, { id: "b", puuid: "pb" }]);
+  account.getAccountByPuuid.mockResolvedValue({ puuid: "pa", gameName: "mNa", tagLine: "yurrr" });
   db.match.findMany.mockResolvedValue([]);
   db.match.create.mockResolvedValue({ id: "m" });
   riot.getMatchById.mockImplementation(async (_r: string, id: string) => matchDto(id));
@@ -97,6 +100,31 @@ describe("syncPlayer", () => {
     db.trackedPlayer.findUnique.mockResolvedValue({ ...player, lastSyncedAt: null });
     riotHas(130);
     expect((await syncPlayer("a")).matchesAdded).toBe(20);
+  });
+});
+
+describe("Riot ID changes", () => {
+  const updates = () => db.trackedPlayer.update.mock.calls.map((c) => c[0].data);
+
+  it("stores a new name or tag, and leaves an unchanged one alone", async () => {
+    riotHas(0);
+    await syncPlayer("a");
+    expect(updates()).toEqual([{ lastSyncedAt: expect.any(Date) }]);
+
+    account.getAccountByPuuid.mockResolvedValue({ puuid: "pa", gameName: "mNa", tagLine: "new" });
+    await syncPlayer("a");
+    expect(updates()).toContainEqual({ gameName: "mNa", tagLine: "new" });
+  });
+
+  it("keeps the old name and still syncs games when Riot can't find the account", async () => {
+    riotHas(2);
+    account.getAccountByPuuid.mockRejectedValue(new RiotApiError("not found", 404));
+    expect(await syncPlayer("a")).toEqual({ matchesAdded: 2, complete: true });
+    expect(updates()).toEqual([{ lastSyncedAt: expect.any(Date) }]);
+
+    account.getAccountByPuuid.mockResolvedValue({ puuid: "pa" });
+    await syncPlayer("a");
+    expect(updates().some((d) => "gameName" in d)).toBe(false);
   });
 });
 
