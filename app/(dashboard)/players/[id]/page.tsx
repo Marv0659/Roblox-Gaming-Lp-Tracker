@@ -7,6 +7,7 @@ import { getPlayerBadges, getRoughPatchSummary, BADGE_TOOLTIPS } from "@/lib/pla
 import { getBeastestHolder } from "@/lib/beastest";
 import type { ChampionTrustLabel } from "@/lib/champion-trust";
 import { getQueueRecommendationForPlayer, type QueueRecommendationResult } from "@/lib/queue-recommendation";
+import { mainRole } from "@/lib/rivals";
 import { tierColor } from "@/lib/tier-colors";
 import { cn, formatShortDate } from "@/lib/utils";
 import {
@@ -20,20 +21,13 @@ import {
   TierEmblem,
 } from "@/components/lol";
 import { LpHistoryChart } from "@/components/lp-history-chart";
+import { rivalsHref } from "../../rivals/href";
 import { SyncButton } from "./sync-button";
 import { ViewSwitcher } from "./view-switcher";
 import { RecentGames } from "./recent-games";
 import { isLastHopePlayer, LAST_HOPE_PATH } from "@/lib/last-hope/config";
 
 export const dynamic = "force-dynamic";
-
-const ROLE: Record<string, string> = {
-  TOP: "Top",
-  JUNGLE: "Jungle",
-  MIDDLE: "Mid",
-  BOTTOM: "Bot",
-  UTILITY: "Support",
-};
 
 const TRUST: Record<ChampionTrustLabel, { label: string; className: string }> = {
   TRUSTED: { label: "Trusted", className: "bg-win-soft text-win" },
@@ -57,14 +51,6 @@ function verdictText(q: QueueRecommendationResult): string {
     return `Not on ${q.badChampionName}`;
   }
   return q.recommendationLabel.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
-}
-
-function mainRole(positions: (string | null)[]): string | null {
-  const counts = new Map<string, number>();
-  for (const p of positions) if (p) counts.set(p, (counts.get(p) ?? 0) + 1);
-  const [top] = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  if (!top || top[1] < Math.max(3, positions.length * 0.5)) return null;
-  return ROLE[top[0]] ?? null;
 }
 
 function signed(n: number): string {
@@ -135,6 +121,12 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
               className="inline-flex min-h-11 items-center rounded-lg border border-input px-4 text-sm font-medium hover:bg-surface-2"
             >
               Ranked Wrapped
+            </Link>
+            <Link
+              href={rivalsHref({ a: player.id })}
+              className="inline-flex min-h-11 items-center rounded-lg border border-input px-4 text-sm font-medium hover:bg-surface-2"
+            >
+              Compare
             </Link>
             {isLastHopePlayer(player.id) && (
               <Link
