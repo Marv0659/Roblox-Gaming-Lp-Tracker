@@ -17,8 +17,13 @@ There is currently **no login** — anyone with the URL can view pages and trigg
    - `CRON_SECRET` — bearer token required by `/api/cron/sync`
 
 3. **Database**
+   New, empty database (the first tables predate the migrations folder, so `migrate deploy` alone fails):
    ```bash
-   npx prisma generate
+   npx prisma db push
+   for m in $(ls -d prisma/migrations/*/); do npx prisma migrate resolve --applied "$(basename $m)"; done
+   ```
+   Existing database, after pulling new migrations:
+   ```bash
    npx prisma migrate deploy
    ```
 
