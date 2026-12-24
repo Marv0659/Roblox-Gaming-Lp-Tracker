@@ -286,7 +286,7 @@ export interface RankEventDisplay {
  * Events stored before isPromotion/isDemotion ignored LP: a plain LP loss inside a division was
  * saved as DEMOTED (and a gain as PROMOTED). Hide those rows when reading.
  */
-function isLegacyLpOnlyChange(r: { eventType: string; tierBefore: string | null; rankBefore: string | null; tierAfter: string; rankAfter: string }): boolean {
+export function isLegacyLpOnlyChange(r: { eventType: string; tierBefore: string | null; rankBefore: string | null; tierAfter: string; rankAfter: string }): boolean {
   return (
     (r.eventType === "PROMOTED" || r.eventType === "DEMOTED") &&
     r.tierBefore === r.tierAfter &&

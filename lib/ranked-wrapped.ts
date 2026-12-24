@@ -20,7 +20,8 @@ import {
   associateMatchesWithDeltas,
   type SnapshotLike,
 } from "@/lib/lp-history";
-import { rankToLadderLp, rankToScore, type RankLike } from "@/lib/rank-utils";
+import { rankToLadderLp, rankToScore } from "@/lib/rank-utils";
+import { isLegacyLpOnlyChange } from "@/lib/rank-events";
 import { getDuoStats, type DuoPair } from "@/lib/duo-stats";
 import {
   buildPlayerNarrative,
@@ -298,6 +299,8 @@ interface PlayerAgg {
   gameName: string;
   tagLine: string;
   netLp: number;
+  /** Solo snapshots in scope; netLp means nothing with fewer than 2. */
+  soloSnapshots: number;
   rankedGames: number;
   winrate: number | null;
   consistencyStdDev: number | null;
@@ -649,6 +652,7 @@ function buildPlayer(
     gameName: raw.gameName,
     tagLine: raw.tagLine,
     netLp,
+    soloSnapshots: snaps.length,
     rankedGames: totalGames,
     winrate: ow,
     consistencyStdDev,
@@ -707,6 +711,31 @@ function pickMinBy<T>(
   return best;
 }
 
+/** Climber must have gained LP and loser lost LP; null when nobody qualifies. */
+export function pickLpAwardWinners<
+  T extends { netLp: number; soloSnapshots: number; rankedGames: number },
+>(rows: T[]): { climber: T | null; loser: T | null } {
+  const eligible = rows.filter((r) => r.soloSnapshots >= 2);
+  const netLp = (r: T) => r.netLp;
+  const games = (r: T) => r.rankedGames;
+  return {
+    climber: pickMaxBy(eligible.filter((r) => r.netLp > 0), netLp, MIN_GAMES_WRAPPED_HINT, games),
+    loser: pickMinBy(eligible.filter((r) => r.netLp < 0), netLp, MIN_GAMES_WRAPPED_HINT, games),
+  };
+}
+
+/** Real demotions per player id (legacy LP-only rows excluded). */
+export function countDemotions(
+  events: ({ trackedPlayerId: string } & Parameters<typeof isLegacyLpOnlyChange>[0])[]
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const e of events) {
+    if (e.eventType !== "DEMOTED" || isLegacyLpOnlyChange(e)) continue;
+    counts.set(e.trackedPlayerId, (counts.get(e.trackedPlayerId) ?? 0) + 1);
+  }
+  return counts;
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -744,6 +773,10 @@ export async function getRankedWrappedBundle(
       select: {
         trackedPlayerId: true,
         eventType: true,
+        tierBefore: true,
+        rankBefore: true,
+        tierAfter: true,
+        rankAfter: true,
         createdAt: true,
       },
     }),
@@ -789,18 +822,7 @@ export async function getRankedWrappedBundle(
       ? sumWr.reduce((s, a) => s + (a.winrate ?? 0), 0) / sumWr.length
       : null;
 
-  const biggestClimber = pickMaxBy(
-    aggs,
-    (a) => a.netLp,
-    MIN_GAMES_WRAPPED_HINT,
-    (a) => a.rankedGames
-  );
-  const biggestLoser = pickMinBy(
-    aggs,
-    (a) => a.netLp,
-    MIN_GAMES_WRAPPED_HINT,
-    (a) => a.rankedGames
-  );
+  const { climber: biggestClimber, loser: biggestLoser } = pickLpAwardWinners(aggs);
   const mostGames = pickMaxBy(
     aggs,
     (a) => a.rankedGames,
@@ -842,15 +864,7 @@ export async function getRankedWrappedBundle(
   const duoHighlight =
     duoPairs.filter((d) => d.gamesTogether >= MIN_GAMES_DUO)[0] ?? null;
 
-  const demotionsByPlayer = new Map<string, number>();
-  for (const e of eventsScoped) {
-    if (e.eventType === "DEMOTED") {
-      demotionsByPlayer.set(
-        e.trackedPlayerId,
-        (demotionsByPlayer.get(e.trackedPlayerId) ?? 0) + 1
-      );
-    }
-  }
+  const demotionsByPlayer = countDemotions(eventsScoped);
   let demotionKing: { id: string; n: number } | null = null;
   for (const [id, n] of demotionsByPlayer) {
     if (!demotionKing || n > demotionKing.n) demotionKing = { id, n };
@@ -868,7 +882,7 @@ export async function getRankedWrappedBundle(
             tagLine: biggestClimber.tagLine,
           }
         : null,
-      stat: biggestClimber ? `${biggestClimber.netLp >= 0 ? "+" : ""}${biggestClimber.netLp} LP` : undefined,
+      stat: biggestClimber ? `+${biggestClimber.netLp} LP` : undefined,
     },
     {
       id: "biggest_lp_loser",
