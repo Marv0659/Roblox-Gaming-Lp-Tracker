@@ -32,10 +32,13 @@ There is currently **no login** — anyone with the URL can view pages and trigg
    npm run dev
    ```
 
-5. **Test**
+   Without a database of your own, `npm run dev:test` runs the app on a throwaway one with made-up players.
+
+5. **Check**
    ```bash
-   npm test
+   npm run check
    ```
+   Runs the tests, type check, lint and build. GitHub runs the same on every pull request.
 
 ## Docker
 
