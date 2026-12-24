@@ -34,6 +34,27 @@ function parts(date: Date | string): Record<string, string> {
   return out
 }
 
+/** Hour of day (0–23) in the app time zone. */
+export function appHour(date: Date): number {
+  return Number(parts(date).hour)
+}
+
+/** App time zone offset from UTC at a given instant, in ms. */
+function appOffsetMs(at: number): number {
+  const p = parts(new Date(at))
+  const local = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute))
+  return local - Math.floor(at / 60_000) * 60_000
+}
+
+/** Midnight (app time zone) at the start of the day `date` falls on. */
+export function startOfAppDay(date: Date): Date {
+  const p = parts(date)
+  const midnight = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day))
+  // Second pass: the offset at midnight can differ from the first guess on DST days.
+  const guess = midnight - appOffsetMs(midnight)
+  return new Date(midnight - appOffsetMs(guess))
+}
+
 /** 18876 → "18,876" */
 export function formatNumber(value: number): string {
   return numberFormat.format(value)
