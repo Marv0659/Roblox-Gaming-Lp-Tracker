@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { championLabel } from "@/lib/champion-names";
-import { getLeaderboard } from "@/lib/leaderboard";
+import { getGreyScreen, getLeaderboard, getTrackedPlayers } from "@/lib/cached-data";
 import {
   clock,
   deadTime,
-  getGreyScreen,
   GREY_PERIODS,
   greyFacts,
   MIN_GAMES_PER_GAME,
@@ -14,7 +13,6 @@ import {
   type GreyPlayer,
 } from "@/lib/grey-screen";
 import { FLEX_QUEUE, SOLO_QUEUE } from "@/lib/league";
-import { getTrackedPlayers } from "@/lib/players";
 import { formatLongDay } from "@/lib/utils";
 import { ChampionIcon, Panel, SectionTitle, Segmented } from "@/components/lol";
 import { PlayerDot } from "@/components/ladder";
@@ -55,7 +53,7 @@ export default async function GreyScreenPage({
   const period = readGreyPeriod(params.period);
   const now = new Date();
   const [screen, tracked, ranked] = await Promise.all([
-    getGreyScreen(queue, period, now),
+    getGreyScreen(queue, period),
     getTrackedPlayers(),
     getLeaderboard({ queue }),
   ]);

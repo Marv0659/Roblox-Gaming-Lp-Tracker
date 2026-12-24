@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMatchDetail } from "@/lib/leaderboard";
+import { getMatchDetail } from "@/lib/cached-data";
 
 import { buildMatchView, matchHeadline, matchNotes, type Lane, type LanePlayer, type MatchView } from "@/lib/match-view";
 import { cn, formatLongDay, formatNumber, formatTime } from "@/lib/utils";

@@ -1,5 +1,4 @@
-import { getRankedWrappedBundle } from "@/lib/ranked-wrapped";
-import { getChampionIdsByName } from "@/lib/champion-ids";
+import { getChampionIdsByName, getRankedWrappedBundle } from "@/lib/cached-data";
 import { RankedWrappedShell } from "@/components/ranked-wrapped-ui";
 
 export const dynamic = "force-dynamic";

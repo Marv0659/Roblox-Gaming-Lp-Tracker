@@ -6,6 +6,7 @@
 
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
+import { clearCache } from "@/lib/cache";
 import { prisma } from "@/lib/db";
 import { syncPlayer, type SyncPlayerOptions } from "@/lib/riot";
 
@@ -15,6 +16,7 @@ type SyncTrigger = "CRON_ALL" | "CRON_STEP" | "MANUAL_ALL" | "MANUAL_PLAYER";
 
 /**
  * Writes a SyncLog row around a sync run. Logging failures never fail the sync itself.
+ * Every sync run ends here, so this is also where cached pages are thrown away.
  */
 export async function logSyncRun(
   trigger: SyncTrigger,
@@ -40,6 +42,7 @@ export async function logSyncRun(
   } catch (e) {
     console.error("Failed to write SyncLog", e);
   }
+  clearCache();
 }
 
 const PLAYER_SYNC_LEASE_MS = 4 * 60 * 1000;

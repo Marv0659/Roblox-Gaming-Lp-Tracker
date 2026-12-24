@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTrackedPlayers } from "@/lib/players";
+import { getTrackedPlayers } from "@/lib/cached-data";
 import { prettyTier, rankToLadderLp } from "@/lib/rank-utils";
 import { tierColor } from "@/lib/tier-colors";
 import { cn, formatShortDate, formatTime } from "@/lib/utils";

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { getDuoStats, type DuoPair } from "@/lib/duo-stats";
-import { getTrackedPlayers } from "@/lib/players";
+import type { DuoPair } from "@/lib/duo-stats";
+import { getDuoStats, getTrackedPlayers } from "@/lib/cached-data";
 import { cn } from "@/lib/utils";
 import { Finding, tiersById } from "@/components/finding";
 import { PlayerDot } from "@/components/ladder";

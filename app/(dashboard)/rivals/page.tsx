@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { ChampionIcon, FormStrip, Panel, SectionTitle, Segmented } from "@/components/lol";
 import { PlayerDot } from "@/components/ladder";
-import { getLeaderboard } from "@/lib/leaderboard";
-import { getTrackedPlayers } from "@/lib/players";
+import { getLeaderboard, getRivals, getTrackedPlayers } from "@/lib/cached-data";
 import { lpDiff, prettyTier } from "@/lib/rank-utils";
 import {
   compareStats,
   currentRank,
-  getRivals,
   lpTrack,
   LP_GAP_DAYS,
   MIN_SMALL_SAMPLE,

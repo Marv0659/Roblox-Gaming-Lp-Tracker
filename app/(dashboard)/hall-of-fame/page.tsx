@@ -1,5 +1,4 @@
-import { getHallOfFame } from "@/lib/hall-of-fame";
-import { getTrackedPlayers } from "@/lib/players";
+import { getHallOfFame, getTrackedPlayers } from "@/lib/cached-data";
 import { AwardBoard } from "@/components/award-board";
 import { tiersById } from "@/components/finding";
 

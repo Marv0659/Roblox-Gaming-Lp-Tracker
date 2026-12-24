@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { getGlobalChampionTrustLeaderboards } from "@/lib/champion-trust-leaderboard";
+import { getChampionIdsByName, getGlobalChampionTrustLeaderboards } from "@/lib/cached-data";
 import type { GlobalChampionTrustLeaderboards, GlobalChampionTrustRow } from "@/lib/champion-trust-leaderboard";
-import { getChampionIdsByName } from "@/lib/champion-ids";
 import { championLabel } from "@/lib/champion-names";
 import { cn } from "@/lib/utils";
 import { Finding } from "@/components/finding";

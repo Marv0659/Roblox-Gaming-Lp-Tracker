@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { getSessionRecap } from "@/lib/cached-data";
 import { cn, formatDate, formatShortDate, formatTime } from "@/lib/utils";
 import {
-  getSessionRecap,
   type SessionMatchHighlight,
   type SessionMvpFraud,
   type SessionPlayerLp,
