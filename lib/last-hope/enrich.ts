@@ -1,7 +1,7 @@
 /**
  * Server-only: fills Last Hope data (extended stats + timeline laning) for the Last Hope player.
  */
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getMatchById, getMatchTimeline } from "@/lib/riot/match";
 import type { MatchDto } from "@/types/riot";

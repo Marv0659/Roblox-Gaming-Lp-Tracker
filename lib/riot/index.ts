@@ -5,7 +5,7 @@
  * - Sync matches: fetch match ids → match details, store Match + MatchParticipant for our tracked puuids.
  */
 
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getAccountByPuuid, getAccountByRiotId } from "./account";
 import { RiotApiError } from "./client";

@@ -1,5 +1,5 @@
 /** The opening card of a page: what the page is, its most interesting fact, and room for the details. */
-import type { TrackedPlayer } from "@prisma/client";
+import type { TrackedPlayer } from "@/generated/prisma/client";
 import { Panel } from "@/components/lol";
 
 /** "Maccen99", "Maccen99 and mNa", "Maccen99, mNa and Apate". */
