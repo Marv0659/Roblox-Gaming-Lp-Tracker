@@ -60,7 +60,7 @@ function AwardCard({ award, tiers, tone, className }: { award: Award; tiers: Tie
         <Link href={`/players/${leader.player.id}`} className="group mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 px-3.5 py-3.5">
           <PlayerDot name={leader.player.gameName} tier={tiers.get(leader.player.id)} size={48} className={cn(!tiers.get(leader.player.id) && "bg-card")} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold group-hover:underline">
+            <span className="block font-semibold break-words group-hover:underline">
               {leader.player.gameName} <span className="font-normal text-muted-foreground">#{leader.player.tagLine}</span>
             </span>
             <span className={cn("block text-2xl leading-tight font-bold tracking-tight tabular-nums", tone)}>{first.figure}</span>
@@ -78,7 +78,7 @@ function AwardCard({ award, tiers, tone, className }: { award: Award; tiers: Tie
                   <span className="w-3 shrink-0 text-[13px] font-bold text-muted-foreground tabular-nums">{i + 2}</span>
                   <PlayerDot name={entry.player.gameName} tier={tiers.get(entry.player.id)} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] leading-snug font-semibold group-hover:underline">{entry.player.gameName}</span>
+                    <span className="block text-[15px] leading-snug font-semibold break-words group-hover:underline">{entry.player.gameName}</span>
                     {line !== first.line && <span className="block text-[13px] text-muted-foreground">{line}</span>}
                   </span>
                   <span className="shrink-0 font-semibold tabular-nums">{shortFigure(figure)}</span>
@@ -108,7 +108,7 @@ function TopList({ award, tiers, tone }: { award: Award; tiers: Tiers; tone: str
           return (
             <li key={entry.player.id}>
               <div className="flex items-baseline justify-between gap-3">
-                <Link href={`/players/${entry.player.id}`} className="min-w-0 truncate text-[15px] font-semibold hover:underline">
+                <Link href={`/players/${entry.player.id}`} className="min-w-0 text-[15px] leading-snug font-semibold break-words hover:underline">
                   {entry.player.gameName} <span className="font-normal text-muted-foreground">#{entry.player.tagLine}</span>
                 </Link>
                 <span className={cn("shrink-0 text-lg leading-tight font-bold tabular-nums", tone)}>{shortFigure(figure)}</span>
