@@ -5,15 +5,22 @@
  * - Sync matches: fetch match ids → match details, store Match + MatchParticipant for our tracked puuids.
  */
 
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getAccountByRiotId } from "./account";
+import { RiotApiError } from "./client";
 import { getLeagueEntriesByPuuid } from "./league";
 import { getMatchIdsByPuuid, getMatchById } from "./match";
 import { getSummonerByPuuid } from "./summoner";
 import { getRoutingRegion, isValidPlatform } from "./regions";
 import { snapshotMeaningfullyChanged } from "@/lib/lp-history";
 import { persistRankEventsForNewSnapshot } from "@/lib/rank-events";
-import { storedMatchIsComplete } from "./sync-helpers";
+import {
+  fetchAllPages,
+  oldestFirst,
+  storedMatchIsComplete,
+  syncStartTimeSeconds,
+} from "./sync-helpers";
 import { extendedParticipantFields } from "@/lib/last-hope/extended";
 import { enrichNewMatchForLastHope } from "@/lib/last-hope/enrich";
 import { LAST_HOPE_PLAYER_ID } from "@/lib/last-hope/config";
@@ -162,42 +169,6 @@ export async function syncRankedForPlayer(trackedPlayerId: string): Promise<void
   }
 }
 
-/**
- * Sync recent ranked matches for a tracked player. Fetches match IDs, then each match,
- * and upserts Match + MatchParticipant for every tracked player in that match.
- * Match details are only downloaded when the DB is missing something for that match.
- */
-export type SyncMatchesOptions = {
-  /**
-   * Size of the unfiltered "recent match ids" list, only requested when both
-   * queue-filtered lists come back empty (guards against flaky queue filters).
-   * Default: max(count * 2, 50). For bulk sync, pass a smaller cap (e.g. 24–36).
-   */
-  fallbackMatchListSize?: number;
-  /**
-   * If true (default), only request match IDs after the latest game we already have in DB
-   * (Riot `startTime`). Huge API savings for routine syncs. Set false for a full history refresh.
-   */
-  incremental?: boolean;
-};
-
-/** Latest ranked match we store for this player → Riot `startTime` (seconds), with overlap. */
-async function getIncrementalStartTimeSeconds(
-  trackedPlayerId: string
-): Promise<number | undefined> {
-  const row = await prisma.matchParticipant.findFirst({
-    where: { trackedPlayerId },
-    orderBy: { match: { gameStartAt: "desc" } },
-    select: {
-      match: { select: { gameStartAt: true } },
-    },
-  });
-  if (!row?.match?.gameStartAt) return undefined;
-  // Small overlap so we don’t miss edge ordering / same-minute games.
-  const OVERLAP_SEC = 180;
-  return Math.floor(row.match.gameStartAt.getTime() / 1000) - OVERLAP_SEC;
-}
-
 function participantData(trackedPlayerId: string, p: ParticipantDto, match: MatchDto) {
   return {
     trackedPlayerId,
@@ -219,51 +190,52 @@ function participantData(trackedPlayerId: string, p: ParticipantDto, match: Matc
   };
 }
 
-export async function syncMatchesForPlayer(
-  trackedPlayerId: string,
-  count: number = 20,
-  syncOpts?: SyncMatchesOptions
-): Promise<{ matchesAdded: number }> {
-  const player = await prisma.trackedPlayer.findUnique({
-    where: { id: trackedPlayerId },
-  });
-  if (!player) throw new Error("Tracked player not found");
+/** Creates a match row, or returns null when a parallel sync (e.g. a duo partner's) just stored it. */
+async function createUnlessStored(
+  args: Prisma.MatchCreateArgs
+): Promise<{ id: string } | null> {
+  try {
+    return await prisma.match.create(args);
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return null;
+    throw e;
+  }
+}
 
-  const fallbackListSize =
-    syncOpts?.fallbackMatchListSize ?? Math.max(count * 2, 50);
+type SyncTarget = { id: string; puuid: string; routingRegion: string };
 
-  const incremental = syncOpts?.incremental !== false;
-  const startTime =
-    incremental ? await getIncrementalStartTimeSeconds(trackedPlayerId) : undefined;
-  const listOpts = (extra: { count: number; queue?: number }) => ({
-    ...extra,
-    ...(startTime != null ? { startTime } : {}),
-  });
+/** First sync of a new player only takes this many recent games per queue. */
+const INITIAL_MATCHES_PER_QUEUE = 20;
 
-  // Fetch both ranked queues (420 solo/duo + 440 flex), then dedupe.
-  // Sequential (not Promise.all) to avoid bursting the rate limit when syncing many players.
-  const ids420 = await getMatchIdsByPuuid(
-    player.routingRegion,
-    player.puuid,
-    listOpts({ count, queue: RANKED_QUEUE_IDS[0] })
-  );
-  const ids440 = await getMatchIdsByPuuid(
-    player.routingRegion,
-    player.puuid,
-    listOpts({ count, queue: RANKED_QUEUE_IDS[1] })
-  );
-  // Queue-filtered lists have occasionally come back empty for some accounts/regions;
-  // only then fall back to the unfiltered list (most of it is non-ranked and gets discarded).
-  const fallbackRecentIds =
-    ids420.length === 0 && ids440.length === 0
-      ? await getMatchIdsByPuuid(
-          player.routingRegion,
-          player.puuid,
-          listOpts({ count: fallbackListSize })
+/**
+ * Lists the player's ranked games since `since` (all pages, oldest first) and returns the ones
+ * whose details still need downloading. Only match id lists are requested from Riot here.
+ */
+export async function findPendingMatches(player: SyncTarget, since: Date | null) {
+  const list = (filter: { queue: number } | { type: "ranked" }) =>
+    since
+      ? fetchAllPages((start, count) =>
+          getMatchIdsByPuuid(player.routingRegion, player.puuid, {
+            ...filter,
+            start,
+            count,
+            startTime: syncStartTimeSeconds(since),
+          })
         )
-      : [];
-  const matchIds = [...new Set([...ids420, ...ids440, ...fallbackRecentIds])];
-  if (matchIds.length === 0) return { matchesAdded: 0 };
+      : getMatchIdsByPuuid(player.routingRegion, player.puuid, {
+          ...filter,
+          count: INITIAL_MATCHES_PER_QUEUE,
+        });
+
+  // Sequential (not Promise.all) to avoid bursting the rate limit when syncing many players.
+  const ids = [
+    ...(await list({ queue: RANKED_QUEUE_IDS[0] })),
+    ...(await list({ queue: RANKED_QUEUE_IDS[1] })),
+  ];
+  // Queue-filtered lists have occasionally come back empty for some accounts/regions;
+  // only then ask again with Riot's broader "ranked" filter.
+  if (ids.length === 0) ids.push(...(await list({ type: "ranked" })));
+  const matchIds = oldestFirst(ids);
 
   const allTracked = await prisma.trackedPlayer.findMany({
     select: { id: true, puuid: true },
@@ -281,24 +253,49 @@ export async function syncMatchesForPlayer(
   });
   const storedByRiotId = new Map(storedMatches.map((m) => [m.riotMatchId, m]));
 
-  let matchesAdded = 0;
-  for (const matchId of matchIds) {
-    const existing = storedByRiotId.get(matchId);
-    if (
-      existing &&
-      storedMatchIsComplete(
+  const pending = matchIds.filter((matchId) => {
+    const stored = storedByRiotId.get(matchId);
+    return (
+      !stored ||
+      !storedMatchIsComplete(
         {
-          participantPuuids: existing.participantPuuids,
-          participantIds: existing.participants.map((p) => p.trackedPlayerId),
+          participantPuuids: stored.participantPuuids,
+          participantIds: stored.participants.map((p) => p.trackedPlayerId),
         },
-        trackedPlayerId,
+        player.id,
         puuidToId
       )
-    ) {
-      continue;
-    }
+    );
+  });
+  return { listed: matchIds.length, pending, storedByRiotId, puuidToId };
+}
 
-    const matchDto = await getMatchById(player.routingRegion, matchId);
+/**
+ * Downloads ranked matches played since `since` and upserts Match + MatchParticipant for every
+ * tracked player in them. Stops after `maxDownloads` (oldest games first) and then reports
+ * `complete: false`, so the caller keeps its position and the next run continues.
+ */
+export async function syncMatchesForPlayer(
+  player: SyncTarget,
+  since: Date | null,
+  maxDownloads: number
+): Promise<{ matchesAdded: number; complete: boolean }> {
+  const { pending, storedByRiotId, puuidToId } = await findPendingMatches(player, since);
+
+  let matchesAdded = 0;
+  for (const matchId of pending.slice(0, maxDownloads)) {
+    const existing = storedByRiotId.get(matchId);
+    let matchDto: MatchDto;
+    try {
+      matchDto = await getMatchById(player.routingRegion, matchId);
+    } catch (e) {
+      // Listed but gone at Riot: skip it, or it would block this player's sync forever.
+      if (e instanceof RiotApiError && e.status === 404) {
+        console.warn(`Match ${matchId} not found at Riot, skipping.`);
+        continue;
+      }
+      throw e;
+    }
     // Keep only ranked solo/flex games in DB for this sync path.
     if (!RANKED_QUEUE_IDS.includes(matchDto.info.queueId as (typeof RANKED_QUEUE_IDS)[number])) {
       continue;
@@ -318,7 +315,7 @@ export async function syncMatchesForPlayer(
     };
 
     if (!existing) {
-      const created = await prisma.match.create({
+      const created = await createUnlessStored({
         data: {
           riotMatchId: matchDto.metadata.matchId,
           gameStartAt: new Date(matchDto.info.gameStartTimestamp),
@@ -332,6 +329,7 @@ export async function syncMatchesForPlayer(
           },
         },
       });
+      if (!created) continue;
       matchesAdded++;
       if (trackedParticipants.some((x) => x.trackedPlayerId === LAST_HOPE_PLAYER_ID)) {
         await enrichNewMatchForLastHope(player.routingRegion, matchDto, created.id);
@@ -361,39 +359,37 @@ export async function syncMatchesForPlayer(
       },
     });
   }
-  return { matchesAdded };
+  return { matchesAdded, complete: pending.length <= maxDownloads };
 }
 
 export type SyncPlayerOptions = {
-  /** Passed to match list + detail sync (default 20). Lower = fewer API calls. */
-  matchCount?: number;
-  /** Overrides fallback recent-match list size (see SyncMatchesOptions). */
-  fallbackMatchListSize?: number;
-  /** When false, fetches full recent history (no `startTime`). Default true. */
-  incremental?: boolean;
+  /** Match details to download at most in this run (default 40). The next run continues. */
+  maxDownloads?: number;
 };
 
 /**
- * Full sync for a tracked player: ranked + recent matches.
- * Extension: add a cron or background job that calls this for all players.
+ * Full sync for a tracked player: ranked + matches since the last completed sync.
+ * `lastSyncedAt` is the sync position: it only moves (to this run's start) once every listed game
+ * is stored. Don't derive it from stored games: a teammate's sync also stores this player's games,
+ * which would skip everything older that isn't stored yet.
  */
 export async function syncPlayer(
   trackedPlayerId: string,
   opts?: SyncPlayerOptions
-): Promise<{ rankedSynced: boolean; matchesAdded: number }> {
+): Promise<{ matchesAdded: number; complete: boolean }> {
+  const startedAt = new Date();
+  const player = await prisma.trackedPlayer.findUnique({ where: { id: trackedPlayerId } });
+  if (!player) throw new Error("Tracked player not found");
+
   await syncRankedForPlayer(trackedPlayerId);
-  const matchCount = opts?.matchCount ?? 20;
-  const { matchesAdded } = await syncMatchesForPlayer(trackedPlayerId, matchCount, {
-    ...(opts?.fallbackMatchListSize != null
-      ? { fallbackMatchListSize: opts.fallbackMatchListSize }
-      : {}),
-    ...(opts?.incremental != null ? { incremental: opts.incremental } : {}),
-  });
-  await prisma.trackedPlayer.update({
-    where: { id: trackedPlayerId },
-    data: { lastSyncedAt: new Date() },
-  });
-  return { rankedSynced: true, matchesAdded };
+  const result = await syncMatchesForPlayer(player, player.lastSyncedAt, opts?.maxDownloads ?? 40);
+  if (result.complete) {
+    await prisma.trackedPlayer.update({
+      where: { id: trackedPlayerId },
+      data: { lastSyncedAt: startedAt },
+    });
+  }
+  return result;
 }
 
 // Re-export low-level pieces for advanced callers.

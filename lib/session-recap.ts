@@ -5,14 +5,14 @@
  */
 
 import { prisma } from "@/lib/db";
-import { isRemake } from "@/lib/derived-stats";
+import { isRemake, lpChangeInWindow } from "@/lib/derived-stats";
 import {
   RANKED_QUEUE_ID_BY_TYPE,
   SOLO_QUEUE,
+  getLastSnapshotsBefore,
   type RankedQueueType,
 } from "@/lib/leaderboard";
-import { rankToLadderLp } from "@/lib/rank-utils";
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import { startOfAppDay } from "@/lib/utils";
 
 // ------------ Session window ------------
 export type SessionWindowPreset = "today" | "last24h";
@@ -27,8 +27,7 @@ export function getSessionWindow(preset: SessionWindowPreset): SessionWindow {
   const end = new Date();
   let start: Date;
   if (preset === "today") {
-    start = new Date(end);
-    start.setHours(0, 0, 0, 0);
+    start = startOfAppDay(end);
   } else {
     start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
   }
@@ -59,7 +58,6 @@ function matchPerformanceScore(m: {
 }): number {
   const kda = m.deaths > 0 ? (m.kills + m.assists) / m.deaths : m.kills + m.assists;
   const deathPenalty = m.deaths * DEATH_PENALTY_PER_DEATH;
-  const durationMinutes = Math.max(1, m.gameDurationMinutes || 20);
   const damageScore = (m.damageDealt / 1000) * DAMAGE_PER_1K;
   const goldScore = (m.gold / 1000) * GOLD_PER_1K;
   return (
@@ -164,7 +162,7 @@ async function getSessionData(
 
   const playerIds = players.map((p) => p.id);
 
-  const [snapshots, participants] = await Promise.all([
+  const [snapshots, baselines, participants] = await Promise.all([
     prisma.rankSnapshot.findMany({
       where: {
         trackedPlayerId: { in: playerIds },
@@ -177,9 +175,12 @@ async function getSessionData(
         tier: true,
         rank: true,
         leaguePoints: true,
+        wins: true,
+        losses: true,
         createdAt: true,
       },
     }),
+    getLastSnapshotsBefore(queueType, window.start),
     prisma.matchParticipant.findMany({
       where: {
         trackedPlayerId: { in: playerIds },
@@ -203,14 +204,16 @@ async function getSessionData(
 
   const snapsByPlayer = new Map<
     string,
-    { tier: string; rank: string; leaguePoints: number; createdAt: Date }[]
+    { tier: string; rank: string; leaguePoints: number; wins: number; losses: number; createdAt: Date }[]
   >();
-  for (const s of snapshots) {
+  for (const s of [...[...baselines.values()].flat(), ...snapshots]) {
     const list = snapsByPlayer.get(s.trackedPlayerId) ?? [];
     list.push({
       tier: s.tier,
       rank: s.rank,
       leaguePoints: s.leaguePoints,
+      wins: s.wins,
+      losses: s.losses,
       createdAt: s.createdAt,
     });
     snapsByPlayer.set(s.trackedPlayerId, list);
@@ -219,21 +222,8 @@ async function getSessionData(
   const result: PlayerSessionInput[] = [];
 
   for (const player of players) {
-    const snaps = (snapsByPlayer.get(player.id) ?? []).sort(
-      (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
-    );
-    let lpChange: number | null = null;
-    if (snaps.length >= 2) {
-      lpChange = rankToLadderLp({
-        tier: snaps[snaps.length - 1].tier,
-        rank: snaps[snaps.length - 1].rank,
-        leaguePoints: snaps[snaps.length - 1].leaguePoints,
-      }) - rankToLadderLp({
-        tier: snaps[0].tier,
-        rank: snaps[0].rank,
-        leaguePoints: snaps[0].leaguePoints,
-      });
-    }
+    const snaps = snapsByPlayer.get(player.id) ?? [];
+    const lpChange = lpChangeInWindow(snaps, window.start);
 
     const playerParts = participants.filter((p) => p.trackedPlayerId === player.id);
     const matches = playerParts

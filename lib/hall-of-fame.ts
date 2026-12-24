@@ -4,10 +4,12 @@
  */
 
 import { prisma } from "@/lib/db";
-import { rankToLadderLp } from "@/lib/rank-utils";
+import { getLastSnapshotsBefore } from "@/lib/leaderboard";
 import {
   daysAgo,
   lpGainedInWindow,
+  snapshotLadderLp,
+  snapshotsForWindow,
   winrateLastN,
   computeChampionStats,
   totalGamesInWindow,
@@ -80,22 +82,19 @@ function winrateInWindow(
   return (wins / inWindow.length) * 100;
 }
 
-/** Climb from lowest LP in window to latest LP. Null if &lt; 2 snapshots. */
+/** Climb from lowest LP in window to latest LP. Includes the rank held when the window opened. Null if &lt; 2 snapshots. */
 function climbFromLowInWindow(
   snapshots: RankSnapshotInput[],
   queueType: string,
   since: Date
 ): number | null {
-  const inWindow = snapshots
-    .filter((s) => s.queueType === queueType && s.createdAt.getTime() >= since.getTime())
-    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  const inWindow = snapshotsForWindow(
+    snapshots.filter((s) => s.queueType === queueType),
+    since
+  );
   if (inWindow.length < MIN_SNAPSHOTS_FOR_LP) return null;
-  const toLp = (s: RankSnapshotInput) =>
-    typeof s.tier === "string" && typeof s.rank === "string"
-      ? rankToLadderLp({ tier: s.tier, rank: s.rank, leaguePoints: s.leaguePoints })
-      : s.leaguePoints;
-  const minLp = Math.min(...inWindow.map(toLp));
-  const latestLp = toLp(inWindow[inWindow.length - 1]);
+  const minLp = Math.min(...inWindow.map(snapshotLadderLp));
+  const latestLp = snapshotLadderLp(inWindow[inWindow.length - 1]);
   const climb = latestLp - minLp;
   return climb > 0 ? climb : null;
 }
@@ -143,17 +142,12 @@ export function computeHallOfFame(
 
     const lpChange7d = lpGainedInWindow(p.rankSnapshots, SOLO_QUEUE, since7d);
     if (lpChange7d > 0) {
-      const snapshotsInWindow = p.rankSnapshots.filter(
-        (s) => s.queueType === SOLO_QUEUE && s.createdAt.getTime() >= since7d.getTime()
-      );
-      if (snapshotsInWindow.length >= MIN_SNAPSHOTS_FOR_LP) {
-        biggestLpGain7d.push({
-          player: playerRef,
-          value: lpChange7d,
-          label: `+${lpChange7d} LP`,
-          detail: "last 7 days",
-        });
-      }
+      biggestLpGain7d.push({
+        player: playerRef,
+        value: lpChange7d,
+        label: `+${lpChange7d} LP`,
+        detail: "last 7 days",
+      });
     }
 
     const wrRecent = winrateLastN(matches, RECENT_GAMES_N);
@@ -240,30 +234,34 @@ export function computeHallOfFame(
 export async function getHallOfFame(): Promise<HallOfFameResult> {
   const since = daysAgo(Math.max(WINDOW_PEAK_DAYS, 30));
 
-  const players = await prisma.trackedPlayer.findMany({
-    include: {
-      rankSnapshots: {
-        where: { createdAt: { gte: since } },
-        orderBy: { createdAt: "desc" },
-        take: 100,
+  const [players, baselines] = await Promise.all([
+    prisma.trackedPlayer.findMany({
+      include: {
+        rankSnapshots: {
+          where: { queueType: SOLO_QUEUE, createdAt: { gte: since } },
+          orderBy: { createdAt: "desc" },
+        },
+        matchParticipants: {
+          include: { match: { select: { gameStartAt: true, gameDuration: true } } },
+          orderBy: { match: { gameStartAt: "desc" } },
+          take: 100,
+        },
       },
-      matchParticipants: {
-        include: { match: { select: { gameStartAt: true, gameDuration: true } } },
-        orderBy: { createdAt: "desc" },
-        take: 100,
-      },
-    },
-  });
+    }),
+    getLastSnapshotsBefore(SOLO_QUEUE, since),
+  ]);
 
   const input: PlayerHallOfFameInput[] = players.map((p) => ({
     id: p.id,
     gameName: p.gameName,
     tagLine: p.tagLine,
-    rankSnapshots: p.rankSnapshots.map((s) => ({
+    rankSnapshots: [...p.rankSnapshots, ...(baselines.get(p.id) ?? [])].map((s) => ({
       queueType: s.queueType,
       tier: s.tier,
       rank: s.rank,
       leaguePoints: s.leaguePoints,
+      wins: s.wins,
+      losses: s.losses,
       createdAt: s.createdAt,
     })),
     matches: p.matchParticipants.map((m) => ({

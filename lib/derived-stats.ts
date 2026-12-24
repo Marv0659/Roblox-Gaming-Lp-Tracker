@@ -13,6 +13,9 @@ export interface RankSnapshotInput {
   tier?: string;
   rank?: string;
   leaguePoints: number;
+  /** Season totals; a drop between two snapshots means a ranked season reset. */
+  wins?: number;
+  losses?: number;
   createdAt: Date;
 }
 
@@ -85,43 +88,54 @@ export function daysAgo(days: number): Date {
 
 // ---- LP from snapshots ----
 
+type LpSnapshot = Omit<RankSnapshotInput, "queueType">;
+
+/** Snapshot as ladder LP; raw LP when tier/rank are missing. */
+export function snapshotLadderLp(s: LpSnapshot): number {
+  return typeof s.tier === "string" && typeof s.rank === "string"
+    ? rankToLadderLp({ tier: s.tier, rank: s.rank, leaguePoints: s.leaguePoints })
+    : s.leaguePoints;
+}
+
+function isSeasonReset(from: LpSnapshot, to: LpSnapshot): boolean {
+  if (from.wins == null || from.losses == null || to.wins == null || to.losses == null) return false;
+  return to.wins + to.losses < from.wins + from.losses;
+}
+
 /**
- * LP gained in a time window for a given queue (e.g. solo).
- * Uses oldest and newest snapshot in window; returns 0 if &lt; 2 snapshots.
+ * Snapshots (one queue) that LP in a window is measured over, oldest first: the last snapshot
+ * before `since` as baseline (the rank held when the window opened), then those inside it.
+ * After a season reset, only the snapshots of the new season.
+ */
+export function snapshotsForWindow<T extends LpSnapshot>(snapshots: T[], since: Date): T[] {
+  const sorted = [...snapshots].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  const firstInside = sorted.findIndex((s) => s.createdAt.getTime() >= since.getTime());
+  if (firstInside === -1) return [];
+
+  let start = Math.max(0, firstInside - 1);
+  for (let i = start + 1; i < sorted.length; i++) {
+    if (isSeasonReset(sorted[i - 1], sorted[i])) start = i;
+  }
+  return sorted.slice(start);
+}
+
+/** Net LP over a window (snapshots of one queue); null when there is nothing to compare. */
+export function lpChangeInWindow(snapshots: LpSnapshot[], since: Date): number | null {
+  const range = snapshotsForWindow(snapshots, since);
+  if (range.length < 2) return null;
+  return snapshotLadderLp(range[range.length - 1]) - snapshotLadderLp(range[0]);
+}
+
+/**
+ * LP gained in a time window for a given queue (e.g. solo); 0 when there is nothing to compare.
+ * `snapshots` should include the last one before `since` (see snapshotsForWindow).
  */
 export function lpGainedInWindow(
   snapshots: RankSnapshotInput[],
   queueType: string,
   since: Date
 ): number {
-  const inWindow = snapshots
-    .filter((s) => s.queueType === queueType && s.createdAt.getTime() >= since.getTime())
-    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-  if (inWindow.length < 2) return 0;
-
-  const first = inWindow[0];
-  const last = inWindow[inWindow.length - 1];
-  const hasRankMeta =
-    typeof first.tier === "string" &&
-    typeof first.rank === "string" &&
-    typeof last.tier === "string" &&
-    typeof last.rank === "string";
-
-  if (!hasRankMeta) {
-    return last.leaguePoints - first.leaguePoints;
-  }
-
-  return (
-    rankToLadderLp({
-      tier: last.tier!,
-      rank: last.rank!,
-      leaguePoints: last.leaguePoints,
-    }) - rankToLadderLp({
-      tier: first.tier!,
-      rank: first.rank!,
-      leaguePoints: first.leaguePoints,
-    })
-  );
+  return lpChangeInWindow(snapshots.filter((s) => s.queueType === queueType), since) ?? 0;
 }
 
 // ---- Winrate in last N games ----

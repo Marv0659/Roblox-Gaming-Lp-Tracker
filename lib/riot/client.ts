@@ -55,6 +55,7 @@ export async function riotFetch<T>(
       ...options.headers,
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (res.status === 429) {
@@ -84,14 +85,8 @@ export async function riotFetch<T>(
   }
 
   if (!res.ok) {
-    let body: unknown;
-    try {
-      body = await res.json();
-    } catch {
-      body = await res.text();
-    }
     throw new RiotApiError(
-      `Riot API error ${res.status}: ${JSON.stringify(body)}`,
+      `Riot API error ${res.status}: ${await res.text()}`,
       res.status
     );
   }
