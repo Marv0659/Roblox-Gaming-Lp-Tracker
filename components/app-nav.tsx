@@ -19,7 +19,14 @@ function StairsIcon({ className }: { className?: string }) {
 
 /** Main sections. A section with several pages shows them as a second row of tabs. */
 const SECTIONS: { label: string; icon: ComponentType<{ className?: string }>; pages: { href: string; label: string }[]; also?: string }[] = [
-  { label: "Ladder", icon: StairsIcon, pages: [{ href: "/dashboard", label: "Ladder" }] },
+  {
+    label: "Ladder",
+    icon: StairsIcon,
+    pages: [
+      { href: "/dashboard", label: "Ladder" },
+      { href: "/throne", label: "Throne" },
+    ],
+  },
   { label: "Games", icon: Swords, pages: [{ href: "/games", label: "Games" }], also: "/matches" },
   {
     label: "Players",
