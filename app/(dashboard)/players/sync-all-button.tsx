@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { syncAllPlayers } from "@/app/actions/players";
+import { syncAllTrackedPlayers } from "@/app/actions/players";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ export function SyncAllButton({
 
   async function handleSyncAll() {
     setPending(true);
-    const result = await syncAllPlayers();
+    const result = await syncAllTrackedPlayers();
     setPending(false);
     router.refresh();
     if (result.ok) {
@@ -30,6 +30,9 @@ export function SyncAllButton({
       toast.success(
         `Synced ${result.playersSynced} player(s). ${result.totalMatchesAdded} new match(es) added.${skippedSuffix}`
       );
+      if (result.errors.length > 0) {
+        toast.error(`${result.errors.length} player(s) failed. See the sync log in Settings.`);
+      }
     } else {
       const detail = result.errors?.length
         ? ` ${result.errors.slice(0, 3).join("; ")}${result.errors.length > 3 ? "…" : ""}`

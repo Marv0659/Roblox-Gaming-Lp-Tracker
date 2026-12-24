@@ -71,12 +71,12 @@ export default async function SettingsPage() {
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">{TRIGGER_LABELS[log.trigger] ?? log.trigger}</td>
                     <td className="px-3 py-3">
-                      {log.ok ? (
+                      {log.ok && !log.error ? (
                         <span className="inline-flex rounded-md bg-win-soft px-2 py-0.5 text-xs font-bold text-win">OK</span>
                       ) : (
                         <span className="flex flex-col gap-1" title={log.error ?? undefined}>
                           <span className="inline-flex self-start rounded-md bg-loss-soft px-2 py-0.5 text-xs font-bold text-loss">
-                            Failed
+                            {log.ok ? `${log.error?.split("\n").length} failed` : "Failed"}
                           </span>
                           {log.error && (
                             <span className="max-w-[320px] text-xs text-faint">{log.error.split("\n")[0].slice(0, 80)}</span>

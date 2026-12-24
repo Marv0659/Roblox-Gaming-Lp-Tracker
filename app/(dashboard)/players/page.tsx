@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTrackedPlayers } from "@/app/actions/players";
+import { getTrackedPlayers } from "@/lib/players";
 import { tierColor } from "@/lib/tier-colors";
 import { cn, formatShortDate, formatTime } from "@/lib/utils";
 import { LpBar, Panel, prettyTier, SectionTitle, TierEmblem, WinLossBar } from "@/components/lol";
