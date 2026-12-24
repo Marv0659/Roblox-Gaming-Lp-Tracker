@@ -55,13 +55,13 @@ const isUnder = (pathname: string, href: string) => pathname === href || pathnam
 
 function Logo() {
   return (
-    <span className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
-      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
-        <rect x="1" y="16" width="7" height="9" rx="2" fill="var(--tier-gold)" />
-        <rect x="9.5" y="9" width="7" height="16" rx="2" fill="var(--tier-platinum)" />
-        <rect x="18" y="1" width="7" height="24" rx="2" fill="var(--tier-emerald)" />
+    <span className="relative mr-4 pt-1.5 text-[22px] leading-none font-black tracking-[-0.035em]">
+      Dethrone
+      {/* The same crown as app/icon.svg. */}
+      <svg viewBox="0 0 64 64" className="absolute -top-1 -right-4 size-5 rotate-[24deg]" aria-hidden>
+        <path d="M8 50L4 18l16 12L32 10l12 20 16-12-4 32a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="var(--tier-gold)" />
+        <path d="M17 44h30" stroke="#0b1020" strokeWidth="5" strokeLinecap="round" />
       </svg>
-      LP Tracker
     </span>
   );
 }
