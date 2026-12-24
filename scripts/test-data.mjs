@@ -15,6 +15,15 @@ const CHAMPIONS = [
   [122, "Darius"], [254, "Vi"], [238, "Zed"], [51, "Caitlyn"], [89, "Leona"],
 ];
 const GAMES = 24;
+// Older flex ranks, so the flex throne has changed hands: [days ago, player, tier, rank, LP].
+// Bravo's 32-day silence makes one takeover "by" a date, and Charlie turns up late but on top.
+const OLD_FLEX = [
+  [90, 0, "PLATINUM", "I", 40], [90, 1, "PLATINUM", "II", 80],
+  [78, 1, "PLATINUM", "I", 20], [77.9, 1, "PLATINUM", "I", 65],
+  [71, 0, "PLATINUM", "I", 50], [69, 0, "PLATINUM", "I", 90],
+  [58, 2, "EMERALD", "IV", 30], [50, 2, "PLATINUM", "I", 70],
+  [45.9, 1, "EMERALD", "III", 60], [20, 0, "EMERALD", "III", 40],
+];
 
 export async function seed(prisma) {
   const now = Date.now();
@@ -53,6 +62,21 @@ export async function seed(prisma) {
         });
       }
     }
+  }
+
+  for (const [day, i, tier, rank, leaguePoints] of OLD_FLEX) {
+    await prisma.rankSnapshot.create({
+      data: {
+        trackedPlayerId: players[i].id,
+        queueType: "RANKED_FLEX_SR",
+        tier,
+        rank,
+        leaguePoints,
+        wins: 40 - Math.floor(day / 3),
+        losses: 40 - Math.floor(day / 3),
+        createdAt: new Date(now - day * DAY),
+      },
+    });
   }
 
   // Games: two friends in each. The oldest third has no full roster, like real older games.

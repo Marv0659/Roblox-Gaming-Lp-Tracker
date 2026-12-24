@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Crown } from "lucide-react";
 import {
   currentStreak,
   FLEX_QUEUE,
@@ -22,6 +23,7 @@ import { getTrackedPlayers } from "@/lib/players";
 import { getRecentRankEvents, withoutRepeatedPeaks } from "@/lib/rank-events";
 import { describeRankEvent } from "@/lib/rank-event-labels";
 import { isRemake } from "@/lib/derived-stats";
+import { getThrone, reignTime } from "@/lib/throne";
 import { cn, formatShortDate } from "@/lib/utils";
 import { ChampionIcon, FormStrip, Panel, prettyTier, ResultPill, SectionTitle, Segmented } from "@/components/lol";
 import { LadderList, LadderMini, LadderStairs, PlayerDot, signed } from "@/components/ladder";
@@ -61,7 +63,7 @@ export default async function DashboardPage({
   const queue = flex ? FLEX_QUEUE : SOLO_QUEUE;
   const region = params.region || undefined;
 
-  const [ranked, otherRanked, players, regions, form, recentGames, events, beastest, trust] = await Promise.all([
+  const [ranked, otherRanked, players, regions, form, recentGames, events, beastest, trust, throne] = await Promise.all([
     getLeaderboard({ region, queue }).then((entries) => withLadderChange(entries, queue)),
     getLeaderboard({ region, queue: flex ? SOLO_QUEUE : FLEX_QUEUE }),
     getTrackedPlayers(),
@@ -71,6 +73,7 @@ export default async function DashboardPage({
     getRecentRankEvents(12),
     getBeastestHolder(),
     getGlobalChampionTrustLeaderboards(),
+    getThrone(queue),
   ]);
 
   const rankedIds = new Set(ranked.map((e) => e.id));
@@ -84,6 +87,9 @@ export default async function DashboardPage({
     .filter((x) => x.streak?.kind === "W" && x.streak.count >= 2)
     .sort((a, b) => b.streak!.count - a.streak!.count)[0];
   const fraud = trust.fraudulentComfortPicks[0];
+  // The throne is for the whole group, so it has no place on a list filtered by region.
+  const reign = region ? undefined : throne.reigns.at(-1);
+  const holder = reign && ranked.find((e) => e.id === reign.playerId);
   const rankChanges = withoutRepeatedPeaks(events).slice(0, 6);
 
   return (
@@ -109,6 +115,17 @@ export default async function DashboardPage({
         </div>
         <h1 className="mt-5 text-[clamp(28px,4vw,48px)] leading-[1.06] font-bold tracking-tight text-balance">{headline.title}</h1>
         <p className="mt-2 text-[17px] text-muted-foreground">{headline.sub}</p>
+        {reign && holder && (
+          <Link
+            href={flex ? `/throne?queue=${FLEX_QUEUE}` : "/throne"}
+            className="mt-3 inline-flex min-h-11 max-w-full items-center gap-2.5 rounded-2xl bg-surface-2 px-4 py-2 text-[15px] hover:underline"
+          >
+            <Crown className="size-5 shrink-0 text-brand" aria-hidden />
+            <span className="min-w-0 break-words">
+              <span className="font-semibold">{holder.gameName}</span> has held the throne for {reignTime(reign)}
+            </span>
+          </Link>
+        )}
 
         {steps.length > 0 && (
           <div className="mt-6">
