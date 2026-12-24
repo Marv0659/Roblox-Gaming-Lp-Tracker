@@ -7,7 +7,7 @@ describe("pinned formatters", () => {
   });
 
   it("formats dates in the app time zone", () => {
-    // 23:30 UTC on 29 Sep is already 30 Sep in Stockholm (UTC+2).
+    // 23:30 UTC on 29 Sep is already 30 Sep in Copenhagen (UTC+2).
     const d = new Date("2026-09-29T23:30:00Z");
     expect(formatDate(d)).toBe("30-09-2026");
     expect(formatDateTime(d)).toBe("30-09-2026, 01:30");
@@ -15,7 +15,7 @@ describe("pinned formatters", () => {
   });
 });
 
-describe("app time zone helpers (Europe/Stockholm)", () => {
+describe("app time zone helpers (Europe/Copenhagen)", () => {
   const start = (iso: string) => startOfAppDay(new Date(iso)).toISOString();
 
   it("hour of day follows DST", () => {

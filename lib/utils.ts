@@ -10,7 +10,7 @@ export function cn(...inputs: ClassValue[]) {
  * or React hydration fails. So every formatter pins both the locale and the time zone.
  */
 export const APP_LOCALE = "en-GB"
-export const APP_TIME_ZONE = process.env.NEXT_PUBLIC_APP_TIME_ZONE ?? "Europe/Stockholm"
+export const APP_TIME_ZONE = process.env.NEXT_PUBLIC_APP_TIME_ZONE ?? "Europe/Copenhagen"
 
 const numberFormat = new Intl.NumberFormat(APP_LOCALE)
 const dateParts = new Intl.DateTimeFormat(APP_LOCALE, {
