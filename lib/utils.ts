@@ -83,3 +83,17 @@ export function formatShortDate(date: Date | string): string {
   const p = parts(date)
   return `${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`
 }
+
+const LONG_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]
+
+/** "Today", "Yesterday", "21 December", or "21 December 2025" for another year. */
+export function formatLongDay(date: Date, now: Date = new Date()): string {
+  if (formatDate(date) === formatDate(now)) return "Today"
+  if (formatDate(date) === formatDate(new Date(startOfAppDay(now).getTime() - 60_000))) return "Yesterday"
+  const p = parts(date)
+  const day = `${Number(p.day)} ${LONG_MONTHS[Number(p.month) - 1]}`
+  return p.year === parts(now).year ? day : `${day} ${p.year}`
+}

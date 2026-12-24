@@ -278,7 +278,12 @@ export default async function DashboardPage({
           </Panel>
 
           <Panel aria-label="Latest games" className="p-6 md:max-[1100px]:col-span-2">
-            <SectionTitle>Latest games</SectionTitle>
+            <div className="flex items-baseline justify-between gap-3">
+              <SectionTitle>Latest games</SectionTitle>
+              <Link href="/games" className="text-sm font-semibold text-muted-foreground hover:text-foreground">
+                See all
+              </Link>
+            </div>
             {recentGames.length === 0 ? (
               <p className="mt-3 text-muted-foreground">No games yet. Sync to fetch ranked matches.</p>
             ) : (
