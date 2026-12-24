@@ -12,6 +12,7 @@ import { RiotApiError } from "./client";
 import { getLeagueEntriesByPuuid } from "./league";
 import { getMatchIdsByPuuid, getMatchById } from "./match";
 import { getSummonerByPuuid } from "./summoner";
+import { matchPlayerRows, matchTeamRows } from "./match-roster";
 import { getRoutingRegion, isValidPlatform } from "./regions";
 import { snapshotMeaningfullyChanged } from "@/lib/lp-history";
 import { persistRankEventsForNewSnapshot } from "@/lib/rank-events";
@@ -327,6 +328,8 @@ export async function syncMatchesForPlayer(
               participantData(trackedPlayerId, p, matchDto)
             ),
           },
+          players: { create: matchPlayerRows(matchDto) },
+          teams: { create: matchTeamRows(matchDto) },
         },
       });
       if (!created) continue;
@@ -347,6 +350,8 @@ export async function syncMatchesForPlayer(
       where: { id: existing.id },
       data: {
         ...matchFields,
+        players: { deleteMany: {}, create: matchPlayerRows(matchDto) },
+        teams: { deleteMany: {}, create: matchTeamRows(matchDto) },
         ...(missing.length > 0
           ? {
               participants: {
