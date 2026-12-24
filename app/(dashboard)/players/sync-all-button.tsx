@@ -8,14 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function SyncAllButton({
-  className,
-  compact = false,
-}: {
-  className?: string;
-  /** Icon-only button (mobile header). */
-  compact?: boolean;
-}) {
+export function SyncAllButton() {
   const [pending, setPending] = useState(false);
   const router = useRouter();
 
@@ -41,29 +34,12 @@ export function SyncAllButton({
     }
   }
 
-  if (compact) {
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label={pending ? "Syncing all players" : "Sync all players"}
-        onClick={handleSyncAll}
-        disabled={pending}
-        className={cn("size-11 text-brand", className)}
-      >
-        <RefreshCw className={cn("size-4", pending && "animate-spin")} aria-hidden />
-      </Button>
-    );
-  }
-
   return (
     <Button
       type="button"
-      variant="outline"
       onClick={handleSyncAll}
       disabled={pending}
-      className={cn("h-10 border-brand bg-transparent font-semibold text-brand hover:bg-brand/10 hover:text-brand", className)}
+      className="mb-1 h-11 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/90"
     >
       <RefreshCw className={cn("size-4", pending && "animate-spin")} aria-hidden />
       {pending ? "Syncing…" : "Sync all"}

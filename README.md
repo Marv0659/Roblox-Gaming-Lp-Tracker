@@ -58,10 +58,10 @@ DATABASE_URL="postgresql://admin:password@localhost:5432/roblox-gaming-tracker?s
 
 `GET /api/cron/sync` with `Authorization: Bearer <CRON_SECRET>`:
 
-- default — syncs every player (can take minutes; needs a long timeout)
+- default — syncs every player (about 5 seconds for 15 players when there is little new)
 - `?mode=step` — syncs one player per request, rotating through the roster (fits a 30s timeout). A player that fails is skipped until the next round.
 
-Production uses a [cron-job.org](https://cron-job.org) job that calls `?mode=step`. If no automatic sync has worked for an hour, every page shows a warning; check that the job is still enabled.
+Production uses a [cron-job.org](https://cron-job.org) job that syncs every player every 15 minutes, so the database can sleep in between. The job gives up waiting after 30 seconds; if full syncs get close to that, go back to `?mode=step` every minute. If no automatic sync has worked for an hour, every page shows a warning; check that the job is still enabled.
 
 Every run is recorded in the `SyncLog` table (kept for 30 days) and the latest runs are shown on the Settings page.
 

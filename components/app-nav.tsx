@@ -102,7 +102,7 @@ function AppMenu({ lastSyncLabel, playersLabel }: { lastSyncLabel: string; playe
           <p className="px-3 pt-1 pb-2 text-sm text-muted-foreground">
             {lastSyncLabel} · {playersLabel}
           </p>
-          <SyncAllButton className="mb-1 h-11 w-full rounded-full border-0 bg-foreground text-background hover:bg-foreground/90 hover:text-background" />
+          <SyncAllButton />
           <Link href="/players#add" onClick={close} className={item}>
             Add a player
           </Link>
