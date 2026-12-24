@@ -3,6 +3,7 @@
  * Extension: add date range filtering for LP gain/loss over timeframe.
  */
 
+import type { RankSnapshot } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 export const SOLO_QUEUE = "RANKED_SOLO_5x5";
@@ -120,6 +121,29 @@ export async function getLeaderboard(
       tierRankSortKey(a.tier, a.rank, a.leaguePoints)
   );
   return entries;
+}
+
+/**
+ * Each player's last snapshot before `before` in one queue, i.e. the rank they held at that moment.
+ * Baseline for windowed LP. Values are arrays (one item) so callers can spread them.
+ */
+export async function getLastSnapshotsBefore(
+  queueType: string,
+  before: Date
+): Promise<Map<string, RankSnapshot[]>> {
+  const latest = await prisma.rankSnapshot.groupBy({
+    by: ["trackedPlayerId"],
+    where: { queueType, createdAt: { lt: before } },
+    _max: { createdAt: true },
+  });
+  if (latest.length === 0) return new Map();
+  const rows = await prisma.rankSnapshot.findMany({
+    where: {
+      queueType,
+      OR: latest.map((l) => ({ trackedPlayerId: l.trackedPlayerId, createdAt: l._max.createdAt! })),
+    },
+  });
+  return new Map(rows.map((r) => [r.trackedPlayerId, [r]]));
 }
 
 /** Get distinct regions from tracked players (for filter dropdowns). */
@@ -286,7 +310,7 @@ export async function getMatchDetail(matchId: string): Promise<MatchDetail | nul
 }
 
 import type { DerivedPlayerStats } from "@/lib/derived-stats";
-import { computeDerivedPlayerStats } from "@/lib/derived-stats";
+import { computeDerivedPlayerStats, daysAgo } from "@/lib/derived-stats";
 import {
   buildLpHistory,
   lpChangeForMatch,
@@ -446,24 +470,38 @@ export async function getLpDerivedStatsForPlayer(
 }
 
 export async function getPlayerDetail(trackedPlayerId: string): Promise<PlayerDetail | null> {
-  const player = await prisma.trackedPlayer.findUnique({
-    where: { id: trackedPlayerId },
-    include: {
-      rankSnapshots: {
+  const since30d = daysAgo(30);
+  const [player, soloSnaps30d, soloBaseline, soloSnap, flexSnap] = await Promise.all([
+    prisma.trackedPlayer.findUnique({
+      where: { id: trackedPlayerId },
+      include: {
+        rankSnapshots: {
+          orderBy: { createdAt: "desc" },
+          take: 60,
+        },
+        matchParticipants: {
+          include: { match: true },
+          orderBy: { match: { gameStartAt: "desc" } },
+          take: 40,
+        },
+      },
+    }),
+    // The 60 snapshots above span both queues and may not reach back 30 days.
+    prisma.rankSnapshot.findMany({
+      where: { trackedPlayerId, queueType: SOLO_QUEUE, createdAt: { gte: since30d } },
+    }),
+    prisma.rankSnapshot.findFirst({
+      where: { trackedPlayerId, queueType: SOLO_QUEUE, createdAt: { lt: since30d } },
+      orderBy: { createdAt: "desc" },
+    }),
+    ...[SOLO_QUEUE, FLEX_QUEUE].map((queueType) =>
+      prisma.rankSnapshot.findFirst({
+        where: { trackedPlayerId, queueType },
         orderBy: { createdAt: "desc" },
-        take: 60,
-      },
-      matchParticipants: {
-        include: { match: true },
-        orderBy: { match: { gameStartAt: "desc" } },
-        take: 40,
-      },
-    },
-  });
+      })
+    ),
+  ]);
   if (!player) return null;
-
-  const soloSnap = player.rankSnapshots.find((s) => s.queueType === SOLO_QUEUE);
-  const flexSnap = player.rankSnapshots.find((s) => s.queueType === FLEX_QUEUE);
 
   function toCurrentRank(
     snap:
@@ -476,6 +514,7 @@ export async function getPlayerDetail(trackedPlayerId: string): Promise<PlayerDe
           losses: number;
           createdAt: Date;
         }
+      | null
       | undefined
   ):
     | {
@@ -508,11 +547,13 @@ export async function getPlayerDetail(trackedPlayerId: string): Promise<PlayerDe
 
   const funStats = computeDerivedPlayerStats(
     {
-      rankSnapshots: player.rankSnapshots.map((s) => ({
+      rankSnapshots: [...(soloBaseline ? [soloBaseline] : []), ...soloSnaps30d].map((s) => ({
         queueType: s.queueType,
         tier: s.tier,
         rank: s.rank,
         leaguePoints: s.leaguePoints,
+        wins: s.wins,
+        losses: s.losses,
         createdAt: s.createdAt,
       })),
       matches: player.matchParticipants.map((m) => ({

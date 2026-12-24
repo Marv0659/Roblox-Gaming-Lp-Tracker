@@ -111,6 +111,7 @@ export default async function RecapPage({
     .sort((a, b) => b.gamesPlayed - a.gamesPlayed)
     .slice(0, 5);
   const { worstKda, mostDeaths } = recap.stinkerOfTheWeek;
+  const gainer = recap.biggestLpGainer && recap.biggestLpGainer.value > 0 ? recap.biggestLpGainer : null;
   const loser = recap.biggestLpLoser && recap.biggestLpLoser.value < 0 ? recap.biggestLpLoser : null;
 
   return (
@@ -140,7 +141,7 @@ export default async function RecapPage({
       ) : (
         <>
           <section aria-label="Highlights" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 md:gap-4">
-            <HighlightCard title="Biggest LP gain" highlight={recap.biggestLpGainer} tone="text-win" empty="Nobody climbed" />
+            <HighlightCard title="Biggest LP gain" highlight={gainer} tone="text-win" empty="Nobody climbed" />
             <HighlightCard title="Biggest LP loss" highlight={loser} tone="text-loss" empty="No bums yet" />
             <HighlightCard title="Most games" highlight={recap.mostGames} empty="Nobody played" />
             <HighlightCard title="Best win rate" highlight={recap.bestWinrate} tone="text-win" empty="Not enough games" />

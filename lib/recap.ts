@@ -5,15 +5,15 @@
  */
 
 import { prisma } from "@/lib/db";
-import { isRemake } from "@/lib/derived-stats";
+import { isRemake, lpChangeInWindow } from "@/lib/derived-stats";
 import { getQueueRecommendationForPlayer } from "@/lib/queue-recommendation";
 import {
   getPlayerDetail,
   RANKED_QUEUE_ID_BY_TYPE,
   SOLO_QUEUE,
+  getLastSnapshotsBefore,
   type RankedQueueType,
 } from "@/lib/leaderboard";
-import { rankToLadderLp } from "@/lib/rank-utils";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Reusable time window for recap (inclusive). */
@@ -34,7 +34,7 @@ export interface PlayerWindowStats {
   playerId: string;
   gameName: string;
   tagLine: string;
-  lpChange: number | null; // null if &lt; 2 snapshots in window
+  lpChange: number | null; // null if no snapshot in window, or nothing to compare it to
   gamesPlayed: number;
   wins: number;
   winrate: number | null; // 0–100, null if no games
@@ -123,7 +123,7 @@ async function getPlayerStatsForWindow(
 
   const playerIds = players.map((p) => p.id);
 
-  const [snapshots, participants] = await Promise.all([
+  const [snapshots, baselines, participants] = await Promise.all([
     prisma.rankSnapshot.findMany({
       where: {
         trackedPlayerId: { in: playerIds },
@@ -136,9 +136,12 @@ async function getPlayerStatsForWindow(
         tier: true,
         rank: true,
         leaguePoints: true,
+        wins: true,
+        losses: true,
         createdAt: true,
       },
     }),
+    getLastSnapshotsBefore(queueType, window.start),
     prisma.matchParticipant.findMany({
       where: {
         trackedPlayerId: { in: playerIds },
@@ -158,14 +161,16 @@ async function getPlayerStatsForWindow(
 
   const snapshotsByPlayer = new Map<
     string,
-    { tier: string; rank: string; leaguePoints: number; createdAt: Date }[]
+    { tier: string; rank: string; leaguePoints: number; wins: number; losses: number; createdAt: Date }[]
   >();
-  for (const s of snapshots) {
+  for (const s of [...[...baselines.values()].flat(), ...snapshots]) {
     const list = snapshotsByPlayer.get(s.trackedPlayerId) ?? [];
     list.push({
       tier: s.tier,
       rank: s.rank,
       leaguePoints: s.leaguePoints,
+      wins: s.wins,
+      losses: s.losses,
       createdAt: s.createdAt,
     });
     snapshotsByPlayer.set(s.trackedPlayerId, list);
@@ -200,18 +205,7 @@ async function getPlayerStatsForWindow(
       (a, b) => a.gameStartAt.getTime() - b.gameStartAt.getTime()
     );
 
-    let lpChange: number | null = null;
-    if (snaps.length >= 2) {
-      lpChange = rankToLadderLp({
-        tier: snaps[snaps.length - 1].tier,
-        rank: snaps[snaps.length - 1].rank,
-        leaguePoints: snaps[snaps.length - 1].leaguePoints,
-      }) - rankToLadderLp({
-        tier: snaps[0].tier,
-        rank: snaps[0].rank,
-        leaguePoints: snaps[0].leaguePoints,
-      });
-    }
+    const lpChange = lpChangeInWindow(snaps, window.start);
 
     const gamesPlayed = matches.length;
     const wins = matches.filter((m) => m.win).length;
@@ -299,7 +293,7 @@ function computeStinker(
 
 /**
  * Builds the weekly recap from per-player stats.
- * Handles low sample size: requires min games for winrate highlights, and at least 2 snapshots for LP change.
+ * Handles low sample size: requires min games for winrate highlights, and an LP change to compare.
  */
 function buildRecapFromStats(
   playerStats: PlayerWindowStats[],
