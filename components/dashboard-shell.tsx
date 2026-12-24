@@ -30,7 +30,13 @@ export function DashboardShell({
           </div>
         </div>
       )}
-      <main className="pb-24 md:pb-6">{children}</main>
+      <main>{children}</main>
+      {/* Riot requires this text, word for word, on everything built with their API. */}
+      <footer className="mx-auto w-full max-w-[1280px] px-4 pt-2 pb-28 text-[13px] leading-relaxed text-muted-foreground sm:px-6 md:pb-8">
+        Dethrone isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in
+        producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot
+        Games, Inc.
+      </footer>
       <MobileTabBar />
     </div>
   );
