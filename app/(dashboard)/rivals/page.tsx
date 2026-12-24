@@ -49,19 +49,19 @@ function RankCard({ rival, side }: { rival: Rival; side: Side }) {
   return (
     <Link
       href={`/players/${rival.id}`}
-      className={cn("group flex min-w-0 flex-col gap-3 rounded-2xl bg-surface-2 p-3.5 sm:p-5", side === "b" && "items-end text-right")}
+      className={cn("group flex min-w-0 items-center justify-between gap-2 rounded-2xl bg-surface-2 px-3 py-3.5 sm:flex-col sm:gap-3 sm:items-start sm:justify-start sm:p-5", side === "b" && "sm:items-end sm:text-right")}
     >
-      <span className={cn("flex w-full min-w-0 items-center gap-2.5", side === "b" && "flex-row-reverse")}>
+      <span className={cn("flex min-w-0 items-center gap-2 sm:w-full sm:gap-2.5", side === "b" && "sm:flex-row-reverse")}>
         <PlayerDot name={rival.gameName} tier={rank?.tier} size={38} className={cn(!rank && "bg-card")} />
-        <span className="line-clamp-2 min-w-0 leading-tight font-bold [overflow-wrap:anywhere] group-hover:underline sm:text-xl">{rival.gameName}</span>
+        <span className="line-clamp-2 min-w-0 text-[13px] leading-tight font-bold [overflow-wrap:anywhere] group-hover:underline sm:text-xl">{rival.gameName}</span>
       </span>
       {rank ? (
-        <span>
-          <span className="block text-lg leading-tight font-bold sm:text-2xl">{prettyTier(rank.tier, rank.rank)}</span>
+        <span className="shrink-0 text-right sm:[text-align:inherit]">
+          <span className="block leading-tight font-bold sm:text-2xl">{prettyTier(rank.tier, rank.rank)}</span>
           <span className="block text-[15px] text-muted-foreground tabular-nums">{rank.leaguePoints} LP</span>
         </span>
       ) : (
-        <span className="text-lg font-bold text-muted-foreground sm:text-2xl">Unranked</span>
+        <span className="shrink-0 font-bold text-muted-foreground sm:text-2xl">Unranked</span>
       )}
     </Link>
   );
@@ -262,7 +262,7 @@ function buildComparison({ a, b, flex }: { a: Rival; b: Rival; flex: boolean }) 
       <>
         <h1 className="mt-5 text-[clamp(28px,4vw,48px)] leading-[1.06] font-bold tracking-tight text-balance [overflow-wrap:anywhere]">{verdict.title}</h1>
         <p className="mt-2 text-[17px] text-muted-foreground">{verdict.sub}</p>
-        <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-4">
+        <div className="mt-6 grid gap-2 sm:grid-cols-2 sm:gap-4">
           <RankCard rival={a} side="a" />
           <RankCard rival={b} side="b" />
         </div>
