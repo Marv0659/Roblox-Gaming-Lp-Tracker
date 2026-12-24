@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { syncAllPlayers, syncNextPlayerForCron } from "@/app/actions/players";
+import { syncAllPlayers, syncNextPlayerForCron } from "@/lib/sync";
 
 /**
  * Vercel Cron / external cron (cron-job.org): syncs tracked players.
@@ -53,6 +53,7 @@ export async function GET(request: Request) {
       playersSynced: result.playersSynced,
       playersSkipped: result.playersSkipped,
       totalMatchesAdded: result.totalMatchesAdded,
+      errors: result.errors,
     });
   }
 

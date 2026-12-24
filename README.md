@@ -51,9 +51,13 @@ DATABASE_URL="postgresql://admin:password@localhost:5432/roblox-gaming-tracker?s
 `GET /api/cron/sync` with `Authorization: Bearer <CRON_SECRET>`:
 
 - default — syncs every player (can take minutes; needs a long timeout)
-- `?mode=step` — syncs one player per request, rotating through the roster (fits a 30s timeout)
+- `?mode=step` — syncs one player per request, rotating through the roster (fits a 30s timeout). A player that fails is skipped until the next round.
 
-Every run is recorded in the `SyncLog` table and the latest runs are shown on the Settings page.
+Production uses a [cron-job.org](https://cron-job.org) job that calls `?mode=step`. If recaps go empty, check that the job is still enabled.
+
+Every run is recorded in the `SyncLog` table (kept for 30 days) and the latest runs are shown on the Settings page.
+
+Manual syncs (one player, or "Sync all") are throttled to one per 2 minutes.
 
 Manual syncs of a single player are throttled to one per `MANUAL_SYNC_COOLDOWN_MS` (2 minutes).
 
@@ -62,6 +66,7 @@ Manual syncs of a single player are throttled to one per `MANUAL_SYNC_COOLDOWN_M
 - `app/(dashboard)/` — pages (leaderboard, players, recaps, halls, champion trust, settings)
 - `app/actions/` — server actions (add player, sync)
 - `app/api/` — route handlers (cron sync, leaderboard JSON)
+- `lib/sync/` — sync runs: leases, cron rotation, sync log
 - `lib/riot/` — Riot API client (account, summoner, league, match, challenges)
 - `lib/*.ts` — stats logic; pure functions are covered by tests in `lib/__tests__/`
 - `prisma/schema.prisma` — database schema
