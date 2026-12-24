@@ -24,7 +24,7 @@ import { describeRankEvent } from "@/lib/rank-event-labels";
 import { isRemake } from "@/lib/derived-stats";
 import { cn, formatShortDate } from "@/lib/utils";
 import { ChampionIcon, FormStrip, Panel, prettyTier, ResultPill, SectionTitle, Segmented } from "@/components/lol";
-import { LadderStack, LadderStairs, PlayerDot, signed } from "@/components/ladder";
+import { LadderList, LadderMini, LadderStairs, PlayerDot, signed } from "@/components/ladder";
 
 export const dynamic = "force-dynamic";
 
@@ -113,12 +113,15 @@ export default async function DashboardPage({
         {steps.length > 0 && (
           <div className="mt-6">
             {staircase && (
-              <div className="hidden min-[1101px]:block">
+              <div className="hidden md:block">
                 <LadderStairs steps={steps} leaderId={ranked[0]?.id} />
               </div>
             )}
-            <div className={cn(staircase && "min-[1101px]:hidden")}>
-              <LadderStack steps={steps} form={form} />
+            <div className={cn(staircase && "md:hidden")}>
+              <LadderMini steps={steps} />
+            </div>
+            <div className="md:hidden">
+              <LadderList steps={steps} form={form} />
             </div>
           </div>
         )}
@@ -156,7 +159,7 @@ export default async function DashboardPage({
         <Panel
           id="standings"
           aria-label="Standings"
-          className={cn("min-w-0 scroll-mt-4 p-6", ranked.length === 0 ? "hidden" : "hidden min-[1101px]:block")}
+          className={cn("min-w-0 scroll-mt-4 p-6", ranked.length === 0 ? "hidden" : "hidden md:block")}
         >
           <SectionTitle>Standings</SectionTitle>
           <table className="mt-2 w-full text-left text-[15px]">

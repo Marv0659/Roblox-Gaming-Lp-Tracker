@@ -25,7 +25,7 @@ export const TIERS = [
 export const LADDER_WINDOW_DAYS = 30;
 /** Names listed on a step before "+n more". */
 export const MAX_NAMES_PER_STEP = 5;
-/** More steps than this don't fit side by side; the page then uses the stacked layout. */
+/** More steps than this don't fit side by side; the page then uses the small version without names. */
 export const MAX_STAIRCASE_STEPS = 7;
 
 export type LadderEntry = LeaderboardEntry & {
