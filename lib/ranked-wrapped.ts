@@ -406,8 +406,7 @@ function buildPlayer(
         leaguePoints: snaps[0].leaguePoints,
       });
     const deltas = deriveSnapshotDeltas(snaps, SOLO_QUEUE);
-    const matchTimes = raw.matchParts.map((m) => ({ gameStartAt: m.gameStartAt }));
-    associateMatchesWithDeltas(deltas, matchTimes);
+    associateMatchesWithDeltas(deltas, raw.matchParts);
     const g = grossLpFromDeltas(deltas);
     grossGained = g.gained;
     grossLost = g.lost;
