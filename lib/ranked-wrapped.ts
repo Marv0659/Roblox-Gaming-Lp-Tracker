@@ -367,6 +367,8 @@ function buildPlayer(
     tier: s.tier,
     rank: s.rank,
     leaguePoints: s.leaguePoints,
+    wins: s.wins,
+    losses: s.losses,
     createdAt: s.createdAt,
   }));
 
