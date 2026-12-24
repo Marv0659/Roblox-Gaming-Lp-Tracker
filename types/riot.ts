@@ -147,6 +147,7 @@ export interface MatchTimelineDto {
 export interface TeamDto {
   teamId: number;
   win: boolean;
+  objectives?: Partial<Record<"champion" | "tower" | "dragon" | "baron", { kills: number }>>;
 }
 
 // challenges-v1: Player challenge data

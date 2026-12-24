@@ -190,9 +190,47 @@ model Match {
   participantPuuids String[] @default([])
 
   participants MatchParticipant[]
+  /// All 10 players and both teams, for the match page. Empty on matches synced before these existed.
+  players      MatchPlayer[]
+  teams        MatchTeam[]
 
   @@index([gameStartAt])
   @@index([queueId])
+}
+
+/// One row per player in a match, tracked or not (10 per match). No names or ids of strangers:
+/// a tracked player's MatchParticipant is found by team + champion.
+model MatchPlayer {
+  matchId      String
+  match        Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  teamId       Int // 100 = blue, 200 = red
+  championId   Int
+  championName String
+  teamPosition String? // TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY
+
+  kills       Int
+  deaths      Int
+  assists     Int
+  cs          Int // total minions + jungle
+  gold        Int
+  damageDealt Int // to champions
+  visionScore Int
+
+  @@id([matchId, teamId, championId])
+}
+
+/// One row per team in a match.
+model MatchTeam {
+  matchId String
+  match   Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  teamId  Int
+  win     Boolean
+  kills   Int
+  towers  Int
+  dragons Int
+  barons  Int
+
+  @@id([matchId, teamId])
 }
 
 /// MatchParticipant: one row per tracked player per match
