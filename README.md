@@ -68,4 +68,4 @@ Manual syncs of a single player are throttled to one per `MANUAL_SYNC_COOLDOWN_M
 
 ## Riot API
 
-All Riot calls run on the server. `lib/riot/client.ts` retries 429s (honouring `Retry-After`) and 503s. Match sync is incremental: it only lists games after the newest one stored, and only downloads match details that are not already fully stored.
+All Riot calls run on the server. `lib/riot/client.ts` retries 429s (honouring `Retry-After`) and 503s. Match sync is incremental: it lists every ranked game since the player's last completed sync (`TrackedPlayer.lastSyncedAt`) and only downloads match details that are not already fully stored. That position moves only when every listed game is stored, so a failed or partial run continues where it left off.

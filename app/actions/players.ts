@@ -245,23 +245,17 @@ export type SyncAllResult =
     };
 
 /**
- * Bulk sync tuning (still runs in one server action — see note below).
- * Match sync also uses incremental `startTime` by default (lib/riot) so repeat syncs
- * mostly fetch only new games, not full history.
+ * Match details per player per bulk/cron run. Keeps a cron step within its 30s timeout and the
+ * roster within Riot's personal key limits; a player with more waiting continues next run.
  */
-const SYNC_ALL_MATCH_COUNT = 12;
-/** Unfiltered fallback list size (default single-player is max(40, 50)=50). Keep lower for 429 safety. */
-const SYNC_ALL_FALLBACK_MATCH_LIST = 32;
+const BULK_MAX_DOWNLOADS = 25;
 /** Shared batch concurrency; keep conservative for Riot personal key limits. */
 const SYNC_ALL_CONCURRENCY = Math.max(
   1,
   Number.parseInt(process.env.SYNC_ALL_CONCURRENCY ?? "4", 10) || 4
 );
 
-const syncAllOptions: SyncPlayerOptions = {
-  matchCount: SYNC_ALL_MATCH_COUNT,
-  fallbackMatchListSize: SYNC_ALL_FALLBACK_MATCH_LIST,
-};
+const syncAllOptions: SyncPlayerOptions = { maxDownloads: BULK_MAX_DOWNLOADS };
 
 /**
  * Syncs every tracked player with lighter caps and conservative concurrency.
