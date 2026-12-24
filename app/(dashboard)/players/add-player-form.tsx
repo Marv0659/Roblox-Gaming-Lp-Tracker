@@ -137,7 +137,7 @@ export function AddPlayerForm() {
       <Button
         type="submit"
         disabled={pending}
-        className="h-11 bg-brand px-5 font-semibold text-[#15181d] hover:bg-brand/90"
+        className="h-11 bg-foreground px-5 font-semibold text-background hover:bg-brand/90"
       >
         {pending ? "Adding…" : "Add player"}
       </Button>

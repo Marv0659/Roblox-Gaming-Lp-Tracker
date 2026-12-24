@@ -30,7 +30,7 @@ export default async function SettingsPage() {
   const logs = await getRecentSyncLogs();
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-[44px]">
           Settings
@@ -65,7 +65,7 @@ export default async function SettingsPage() {
               </thead>
               <tbody>
                 {logs.map((log) => (
-                  <tr key={log.id} className="border-b border-[#1e2228] align-top last:border-b-0">
+                  <tr key={log.id} className="border-b border-border align-top last:border-b-0">
                     <td className="px-5 py-3 whitespace-nowrap text-muted-foreground tabular-nums">
                       {formatDate(log.startedAt)} <span className="text-faint">{formatTime(log.startedAt)}</span>
                     </td>

@@ -109,7 +109,7 @@ export function FormStrip({
           <span
             key={i}
             className={cn(
-              "inline-flex size-5 items-center justify-center rounded-[5px] text-[11px] font-bold",
+              "inline-flex size-6 items-center justify-center rounded-full text-xs font-bold",
               r === "W" ? "bg-win-soft text-win" : r === "L" ? "bg-loss-soft text-loss" : "bg-surface-2 text-faint"
             )}
           >
@@ -156,13 +156,13 @@ export function Eyebrow({ children, className }: { children: React.ReactNode; cl
 
 export function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <h2 className={cn("font-display text-xl font-bold uppercase tracking-wide", className)}>{children}</h2>
+    <h2 className={cn("text-xl font-bold tracking-tight", className)}>{children}</h2>
   );
 }
 
 export function Panel({ children, className, ...rest }: React.ComponentProps<"section">) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-card", className)} {...rest}>
+    <section className={cn("rounded-3xl bg-card", className)} {...rest}>
       {children}
     </section>
   );
@@ -170,7 +170,7 @@ export function Panel({ children, className, ...rest }: React.ComponentProps<"se
 
 export function StatTile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card px-4 py-4">
+    <div className="flex flex-col gap-1.5 rounded-2xl bg-card px-4 py-4">
       <Eyebrow>{label}</Eyebrow>
       <div className="font-display text-3xl font-bold leading-none tabular-nums">{value}</div>
       {sub != null && <div className="text-xs text-muted-foreground">{sub}</div>}
@@ -202,14 +202,14 @@ export function Segmented({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={cn("flex gap-1 rounded-[10px] border border-border bg-card p-1", className)}>
+    <nav aria-label={label} className={cn("flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface-2 p-1", className)}>
       {options.map((o) => (
         <Link
           key={o.href}
           href={o.href}
           aria-current={o.active ? "page" : undefined}
           className={cn(
-            "flex min-h-10 items-center rounded-[7px] px-4 text-sm whitespace-nowrap transition-colors",
+            "flex min-h-11 items-center rounded-full px-4 text-[15px] whitespace-nowrap transition-colors",
             o.active ? "bg-foreground font-semibold text-background" : "font-medium text-muted-foreground hover:text-foreground"
           )}
         >

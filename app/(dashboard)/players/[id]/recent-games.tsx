@@ -86,7 +86,7 @@ export function RecentGames({ games }: { games: RecentGame[] }) {
             const lp = remake ? null : g.lpChange;
             const estimate = g.win ? ESTIMATED_LP_WIN : ESTIMATED_LP_LOSS;
             return (
-              <li key={g.id} className="border-b border-[#1e2228] last:border-b-0">
+              <li key={g.id} className="border-b border-border last:border-b-0">
                 <Link
                   href={`/matches/${g.matchDbId}`}
                   className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:gap-4 sm:px-5"

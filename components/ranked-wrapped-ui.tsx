@@ -42,7 +42,7 @@ export function RankedWrappedShell({
     );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <header className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-[44px]">
@@ -87,7 +87,7 @@ function Narrative({ eyebrow, headline, lines }: { eyebrow: string; headline: st
       <Eyebrow className="text-brand">{eyebrow}</Eyebrow>
       <p className="max-w-3xl font-display text-2xl font-bold leading-tight md:text-3xl">{headline}</p>
       {lines.length > 0 && (
-        <ul className="flex max-w-3xl flex-col gap-1.5 text-sm text-[#cdd2d9]">
+        <ul className="flex max-w-3xl flex-col gap-1.5 text-sm text-foreground/85">
           {lines.map((line, i) => (
             <li key={i} className="flex gap-2.5">
               <span aria-hidden className="mt-[7px] inline-block size-1.5 shrink-0 rotate-45 rounded-[1px] bg-brand" />
@@ -395,7 +395,7 @@ function PlayerWrappedBody({ p, championIds }: { p: PlayerRankedWrapped; champio
             {p.topMoments.map((m) => (
               <li
                 key={m.id}
-                className="flex flex-col gap-0.5 border-b border-[#1e2228] py-2.5 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-4"
+                className="flex flex-col gap-0.5 border-b border-border py-2.5 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-4"
               >
                 <span className="shrink-0 font-display text-lg font-bold text-brand sm:w-48">{m.label}</span>
                 <span className="text-sm text-muted-foreground">{m.description}</span>

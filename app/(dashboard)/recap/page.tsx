@@ -21,7 +21,7 @@ const QUEUE_PRESET_TO_TYPE: Record<QueuePreset, RankedQueueType> = {
 const VERDICT_TONE: Record<string, string> = {
   YES: "text-win",
   ONLY_WITH_SUPERVISION: "text-brand",
-  ONLY_IF_NOT_LOCKING_THAT_CHAMP: "text-[#c9aeff]",
+  ONLY_IF_NOT_LOCKING_THAT_CHAMP: "text-pocket",
   NO: "text-loss",
   ABSOLUTELY_NOT: "text-loss",
 };
@@ -115,7 +115,7 @@ export default async function RecapPage({
   const loser = recap.biggestLpLoser && recap.biggestLpLoser.value < 0 ? recap.biggestLpLoser : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-[44px]">
@@ -155,7 +155,7 @@ export default async function RecapPage({
                 <Panel aria-label="Rough week" className="flex flex-col gap-2 border-brand/40 p-5">
                   <Eyebrow className="text-brand">Rough week</Eyebrow>
                   <PlayerName {...recap.roughWeek} />
-                  <p className="text-sm text-[#cdd2d9]">
+                  <p className="text-sm text-foreground/85">
                     {recap.roughWeek.reason}
                     {recap.roughWeek.lpChange != null && recap.roughWeek.lpChange < 0 && (
                       <span className="text-loss"> · {recap.roughWeek.lpChange} LP</span>
@@ -210,7 +210,7 @@ export default async function RecapPage({
                   .map((r) => (
                     <li
                       key={r.playerId}
-                      className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#1e2228] px-5 py-2.5 last:border-b-0"
+                      className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-5 py-2.5 last:border-b-0"
                     >
                       <Link href={`/players/${r.playerId}`} className="min-w-0 truncate text-sm font-semibold hover:underline">
                         {r.gameName} <span className="font-medium text-faint">#{r.tagLine}</span>

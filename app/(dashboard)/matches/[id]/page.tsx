@@ -39,9 +39,9 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
         : { text: "Split lobby", className: "text-brand" };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <Link href="/dashboard" className="text-[13px] text-muted-foreground hover:text-foreground">
-        ← Leaderboard
+        ← Ladder
       </Link>
 
       <header className="flex flex-col gap-1">
@@ -83,7 +83,7 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
           {players.map((p) => (
             <li
               key={p.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-[#1e2228] px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1.6fr)_110px_repeat(4,minmax(70px,1fr))_80px] lg:gap-4 lg:px-5"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1.6fr)_110px_repeat(4,minmax(70px,1fr))_80px] lg:gap-4 lg:px-5"
             >
               <div className="contents lg:flex lg:min-w-0 lg:items-center lg:gap-3">
                 <ChampionIcon championId={p.championId} championName={p.championName} />

@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-heading);
+  --font-display: var(--font-body);
   --color-brand: var(--brand);
   --color-win: var(--win);
   --color-win-solid: var(--win-solid);
@@ -19,6 +19,17 @@
   --color-loss-soft: var(--loss-soft);
   --color-surface-2: var(--surface-2);
   --color-faint: var(--faint);
+  --color-pocket: var(--pocket);
+  --color-tier-iron: var(--tier-text-iron);
+  --color-tier-bronze: var(--tier-text-bronze);
+  --color-tier-silver: var(--tier-text-silver);
+  --color-tier-gold: var(--tier-text-gold);
+  --color-tier-platinum: var(--tier-text-platinum);
+  --color-tier-emerald: var(--tier-text-emerald);
+  --color-tier-diamond: var(--tier-text-diamond);
+  --color-tier-master: var(--tier-text-master);
+  --color-tier-grandmaster: var(--tier-text-grandmaster);
+  --color-tier-challenger: var(--tier-text-challenger);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -54,95 +65,131 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Light mode: warm cream palette (deliberately not white). */
+/* Light mode: cool grey-blue ground, white cards. */
 :root {
   --radius: 0.625rem;
-  --background: #f3ead8;
-  --foreground: #2b2418;
-  --card: #faf3e3;
-  --card-foreground: #2b2418;
-  --popover: #faf3e3;
-  --popover-foreground: #2b2418;
-  --primary: #2b2418;
-  --primary-foreground: #faf3e3;
-  --secondary: #eadfc8;
-  --secondary-foreground: #2b2418;
-  --muted: #eadfc8;
-  --muted-foreground: #6b5f4a;
-  --accent: #eadfc8;
-  --accent-foreground: #2b2418;
-  --destructive: #c2540f;
-  --border: #ddd0b4;
-  --input: #cfc0a0;
-  --ring: #b7791f;
-  --chart-1: #2f78c4;
-  --chart-2: #b7791f;
-  --chart-3: #c2540f;
-  --chart-4: #7c55c7;
-  --chart-5: #1f8f98;
-  --sidebar: #ece1ca;
-  --sidebar-foreground: #2b2418;
-  --sidebar-primary: #b7791f;
-  --sidebar-primary-foreground: #faf3e3;
-  --sidebar-accent: #e1d4b8;
-  --sidebar-accent-foreground: #2b2418;
-  --sidebar-border: #d8caab;
-  --sidebar-ring: #b7791f;
+  --background: #e9edf6;
+  --foreground: #10162b;
+  --card: #ffffff;
+  --card-foreground: #10162b;
+  --popover: #ffffff;
+  --popover-foreground: #10162b;
+  --primary: #10162b;
+  --primary-foreground: #ffffff;
+  --secondary: #e6eaf4;
+  --secondary-foreground: #10162b;
+  --muted: #e6eaf4;
+  --muted-foreground: #56607c;
+  --accent: #e6eaf4;
+  --accent-foreground: #10162b;
+  --destructive: #b52634;
+  --border: #d9dfec;
+  --input: #c3ccde;
+  --ring: #0a639c;
+  --chart-1: #0a639c;
+  --chart-2: #8a5c00;
+  --chart-3: #b52634;
+  --chart-4: #7040c0;
+  --chart-5: #0b6f6b;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #10162b;
+  --sidebar-primary: #10162b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6eaf4;
+  --sidebar-accent-foreground: #10162b;
+  --sidebar-border: #d9dfec;
+  --sidebar-ring: #0a639c;
 
-  --brand: #b7791f;
-  --surface-2: #eadfc8;
-  --faint: #8a7d66;
-  --win: #1f6fb8;
-  --win-solid: #2f78c4;
-  --win-soft: rgb(47 120 196 / 0.14);
-  --loss: #b9490b;
-  --loss-solid: #c2540f;
-  --loss-soft: rgb(194 84 15 / 0.14);
+  --brand: #8a5c00;
+  --surface-2: #e6eaf4;
+  --faint: #626c88;
+  --win: #0a639c;
+  --win-solid: #0a639c;
+  --win-soft: #d3ebfb;
+  --loss: #b52634;
+  --loss-solid: #cf4451;
+  --loss-soft: #fbdde0;
+  --pocket: #7040c0;
+
+  /* Rank fills are the same in both modes and always carry dark text (TIER_INK). */
+  --tier-iron: #a3a3a3;
+  --tier-bronze: #cf8f66;
+  --tier-silver: #a9b6cf;
+  --tier-gold: #f2c34f;
+  --tier-platinum: #52c9c4;
+  --tier-emerald: #4fd394;
+  --tier-diamond: #8ea6ff;
+  --tier-master: #c792ff;
+  --tier-grandmaster: #ff8a8a;
+  --tier-challenger: #ffd98a;
+  /* Rank names as text on a card. */
+  --tier-text-iron: #5b5b5b;
+  --tier-text-bronze: #8f5227;
+  --tier-text-silver: #52607c;
+  --tier-text-gold: #7d5a00;
+  --tier-text-platinum: #0b6f6b;
+  --tier-text-emerald: #0e7143;
+  --tier-text-diamond: #3f55c4;
+  --tier-text-master: #7a35bd;
+  --tier-text-grandmaster: #b52634;
+  --tier-text-challenger: #7d5a00;
 }
 
-/* "Scrim night": graphite ground, amber accent, blue/orange for win/loss (readable for red-green colour blindness). */
+/* Ink-blue ground, a colour per rank, blue/red for win/loss (different lightness and hue for colour blindness). */
 .dark {
-  --background: #0d0f12;
-  --foreground: #eceef1;
-  --card: #15181d;
-  --card-foreground: #eceef1;
-  --popover: #15181d;
-  --popover-foreground: #eceef1;
-  --primary: #eceef1;
-  --primary-foreground: #0d0f12;
-  --secondary: #1b1f25;
-  --secondary-foreground: #eceef1;
-  --muted: #1b1f25;
-  --muted-foreground: #a3a9b3;
-  --accent: #1b1f25;
-  --accent-foreground: #eceef1;
-  --destructive: #e8743b;
-  --border: #262b33;
-  --input: #2e333b;
-  --ring: #f2b33d;
-  --chart-1: #6fb7ff;
-  --chart-2: #f2b33d;
-  --chart-3: #e8743b;
-  --chart-4: #b48cff;
-  --chart-5: #3fc1c9;
-  --sidebar: #0a0c0f;
-  --sidebar-foreground: #eceef1;
-  --sidebar-primary: #f2b33d;
-  --sidebar-primary-foreground: #0d0f12;
-  --sidebar-accent: #1b1f25;
-  --sidebar-accent-foreground: #eceef1;
-  --sidebar-border: #22262d;
-  --sidebar-ring: #f2b33d;
+  --background: #0b1020;
+  --foreground: #f3f5fb;
+  --card: #151c33;
+  --card-foreground: #f3f5fb;
+  --popover: #212a47;
+  --popover-foreground: #f3f5fb;
+  --primary: #f3f5fb;
+  --primary-foreground: #0b1020;
+  --secondary: #212a47;
+  --secondary-foreground: #f3f5fb;
+  --muted: #212a47;
+  --muted-foreground: #a7b0c9;
+  --accent: #212a47;
+  --accent-foreground: #f3f5fb;
+  --destructive: #ff8a8a;
+  --border: #28314f;
+  --input: #46507a;
+  --ring: #62cdff;
+  --chart-1: #62cdff;
+  --chart-2: #f2c34f;
+  --chart-3: #ff8a8a;
+  --chart-4: #c9aeff;
+  --chart-5: #52c9c4;
+  --sidebar: #151c33;
+  --sidebar-foreground: #f3f5fb;
+  --sidebar-primary: #f3f5fb;
+  --sidebar-primary-foreground: #0b1020;
+  --sidebar-accent: #212a47;
+  --sidebar-accent-foreground: #f3f5fb;
+  --sidebar-border: #28314f;
+  --sidebar-ring: #62cdff;
 
-  --brand: #f2b33d;
-  --surface-2: #1b1f25;
-  --faint: #7d8590;
-  --win: #8cc6ff;
-  --win-solid: #6fb7ff;
-  --win-soft: rgb(111 183 255 / 0.16);
-  --loss: #f29a6b;
-  --loss-solid: #e8743b;
-  --loss-soft: rgb(232 116 59 / 0.18);
+  --brand: #f2c34f;
+  --surface-2: #212a47;
+  --faint: #94a0bd;
+  --win: #62cdff;
+  --win-solid: #62cdff;
+  --win-soft: #17405f;
+  --loss: #ff8a8a;
+  --loss-solid: #ff8a8a;
+  --loss-soft: #4a2535;
+  --pocket: #c9aeff;
+
+  --tier-text-iron: #b5b5b5;
+  --tier-text-bronze: #cf8f66;
+  --tier-text-silver: #a9b6cf;
+  --tier-text-gold: #f2c34f;
+  --tier-text-platinum: #52c9c4;
+  --tier-text-emerald: #4fd394;
+  --tier-text-diamond: #8ea6ff;
+  --tier-text-master: #c792ff;
+  --tier-text-grandmaster: #ff8a8a;
+  --tier-text-challenger: #ffd98a;
 }
 
 @layer base {
@@ -152,4 +199,10 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Headings on pages from before the ladder redesign were set in a condensed, all-caps face. */
+.font-display.uppercase {
+  text-transform: none;
+  letter-spacing: -0.02em;
 }

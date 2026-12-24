@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getRankEventsToCreate } from "@/lib/rank-events";
+import { getRankEventsToCreate, withoutRepeatedPeaks } from "@/lib/rank-events";
 import { rankToScore } from "@/lib/rank-utils";
 
 const types = (events: { eventType: string }[]) => events.map((e) => e.eventType).sort();
@@ -42,5 +42,15 @@ describe("LP changes inside a division", () => {
     const prev = { tier: "GOLD", rank: "II", leaguePoints: 40 };
     const next = { tier: "GOLD", rank: "II", leaguePoints: 60 };
     expect(types(getRankEventsToCreate(prev, next, rankToScore(prev)))).toEqual(["NEW_PEAK"]);
+  });
+});
+
+describe("withoutRepeatedPeaks", () => {
+  const at = (s: number) => new Date(Date.UTC(2026, 11, 24, 20, 0, s));
+  const event = (eventType: string, s: number, queueType = "RANKED_SOLO_5x5") => ({ eventType, queueType, trackedPlayerId: "a", createdAt: at(s) });
+
+  it("keeps a peak only when it is the news itself", () => {
+    const events = [event("NEW_PEAK", 1), event("PROMOTED", 0), event("NEW_PEAK", 1, "RANKED_FLEX_SR"), event("NEW_PEAK", 40)];
+    expect(withoutRepeatedPeaks(events)).toEqual([events[1], events[2], events[3]]);
   });
 });

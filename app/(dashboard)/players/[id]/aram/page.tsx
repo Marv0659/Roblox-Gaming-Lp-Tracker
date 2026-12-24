@@ -38,7 +38,7 @@ function ChallengeRow({ progress }: { progress: AramChallengeProgress }) {
   const { definition, value, level, completed, nextThreshold } = progress;
 
   return (
-    <li className="flex flex-col gap-2 border-b border-[#1e2228] py-3 last:border-b-0">
+    <li className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-sm font-semibold">{definition.name}</span>
@@ -127,7 +127,7 @@ export default async function AramPage({ params }: { params: Promise<{ id: strin
   const godUnlocked = authority?.completed ?? false;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <Link href={`/players/${player.id}`} className="text-[13px] text-muted-foreground hover:text-foreground">
         ← {player.gameName}
       </Link>

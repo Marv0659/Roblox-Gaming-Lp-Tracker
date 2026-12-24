@@ -91,7 +91,7 @@ function MatchCard({ title, match, tone }: { title: string; match: SessionMatchH
         </span>
         <ResultPill win={match.win} />
       </Link>
-      <p className="text-sm text-[#cdd2d9]">
+      <p className="text-sm text-foreground/85">
         {match.championName ?? "—"} · {match.reason}
       </p>
       <span className="text-xs text-faint">
@@ -106,7 +106,7 @@ function VerdictCard({ title, entry, tone, note }: { title: string; entry: Sessi
     <Panel className={cn("flex min-w-0 flex-col gap-2 p-5", tone === "text-loss" ? "border-loss-solid/40" : "border-brand/40")}>
       <Eyebrow className={tone}>{title}</Eyebrow>
       <PlayerName {...entry} />
-      <p className="text-sm text-[#cdd2d9]">{entry.reason}</p>
+      <p className="text-sm text-foreground/85">{entry.reason}</p>
       <span className="text-xs text-faint">
         {signedLp(entry.netLp)} · {entry.gamesPlayed} games
         {entry.winrate != null && ` · ${Math.round(entry.winrate)}%`}
@@ -153,7 +153,7 @@ function SessionRecapContent({ recap }: { recap: SessionRecapData }) {
           {active.map((p) => (
             <li
               key={p.playerId}
-              className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#1e2228] px-5 py-2.5 last:border-b-0"
+              className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-2.5 last:border-b-0"
             >
               <Link href={`/players/${p.playerId}`} className="min-w-0 truncate text-sm font-semibold hover:underline">
                 {p.gameName} <span className="font-medium text-faint">#{p.tagLine}</span>
@@ -193,7 +193,7 @@ export default async function SessionRecapPage({
   const href = (w: SessionWindowPreset, q: QueuePreset) => `/session-recap?window=${w}&queue=${q}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-[44px]">
