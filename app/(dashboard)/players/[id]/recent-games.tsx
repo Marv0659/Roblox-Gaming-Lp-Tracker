@@ -107,7 +107,7 @@ export function RecentGames({ games }: { games: RecentGame[] }) {
                         {g.kills}/{g.deaths}/{g.assists}
                       </span>
                     </span>
-                    <span className="truncate text-xs text-faint">
+                    <span className="text-xs text-faint">
                       {queueShortLabel(g.queueId)}
                       {g.teamPosition && ROLE[g.teamPosition] ? ` · ${ROLE[g.teamPosition]}` : ""} ·{" "}
                       {Math.round(mins)} min · {formatShortDate(g.gameStartAt)}
