@@ -411,7 +411,10 @@ export async function getLpHistoryForPlayer(
       orderBy: { createdAt: "desc" },
     }),
   ]);
-  const matches = matchParticipants.map((mp) => ({ gameStartAt: mp.match.gameStartAt }));
+  const matches = matchParticipants.map((mp) => ({
+    gameStartAt: mp.match.gameStartAt,
+    queueId: mp.match.queueId,
+  }));
   return buildLpHistory(snapshots, matches, queueType);
 }
 
@@ -434,7 +437,10 @@ export async function getLpDerivedStatsForPlayer(
       include: { match: true },
     }),
   ]);
-  const matches = matchParticipants.map((mp) => ({ gameStartAt: mp.match.gameStartAt }));
+  const matches = matchParticipants.map((mp) => ({
+    gameStartAt: mp.match.gameStartAt,
+    queueId: mp.match.queueId,
+  }));
   const deltas = deriveSnapshotDeltas(snapshots, queueType);
   associateMatchesWithDeltas(deltas, matches);
   return {
@@ -530,7 +536,10 @@ export async function getPlayerDetail(trackedPlayerId: string): Promise<PlayerDe
 
   const lpHistory = buildLpHistory(
     player.rankSnapshots,
-    player.matchParticipants.map((mp) => ({ gameStartAt: mp.match.gameStartAt })),
+    player.matchParticipants.map((mp) => ({
+      gameStartAt: mp.match.gameStartAt,
+      queueId: mp.match.queueId,
+    })),
     SOLO_QUEUE
   );
 

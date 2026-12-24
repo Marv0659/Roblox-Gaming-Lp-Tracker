@@ -21,6 +21,7 @@ export interface SnapshotLike {
 
 export interface MatchLike {
   gameStartAt: Date;
+  queueId: number;
 }
 
 // ---- Delta between consecutive snapshots ----
@@ -103,17 +104,19 @@ export function deriveSnapshotDeltas(
 /**
  * Fills matchesInBetween and attribution for each delta.
  * Matches are assumed sorted by gameStartAt desc (newest first); we count matches with
- * from.createdAt < gameStartAt <= to.createdAt.
+ * from.createdAt < gameStartAt <= to.createdAt, in the same queue as the delta.
  */
 export function associateMatchesWithDeltas(
   deltas: SnapshotDelta[],
   matches: MatchLike[]
 ): void {
-  const matchTimes = matches.map((m) => m.gameStartAt.getTime());
   for (const d of deltas) {
     const fromT = d.from.createdAt.getTime();
     const toT = d.to.createdAt.getTime();
-    const inBetween = matchTimes.filter((t) => t > fromT && t <= toT).length;
+    const inBetween = matches.filter((m) => {
+      const t = m.gameStartAt.getTime();
+      return QUEUE_ID_TO_QUEUE_TYPE[m.queueId] === d.to.queueType && t > fromT && t <= toT;
+    }).length;
     d.matchesInBetween = inBetween;
     d.attribution = inBetween === 1 ? "single_match" : "interval";
   }
@@ -141,7 +144,7 @@ export interface LpHistoryEntry {
 
 /**
  * Builds LP history for a player: each snapshot with delta from previous and match summary.
- * Snapshots and matches are for one queue; matches sorted by gameStartAt desc (newest first).
+ * Snapshots and matches of other queues are ignored; matches sorted by gameStartAt desc (newest first).
  */
 export function buildLpHistory(
   snapshots: SnapshotLike[],
