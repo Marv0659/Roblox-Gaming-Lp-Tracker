@@ -3,7 +3,7 @@
  * Extension: add date range filtering for LP gain/loss over timeframe.
  */
 
-import type { MatchPlayer, MatchTeam, RankSnapshot } from "@prisma/client";
+import type { MatchPlayer, MatchTeam, RankSnapshot } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 

@@ -3,7 +3,7 @@
  * is one entry with all of them in it.
  */
 
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 import { formatDate, formatLongDay } from "@/lib/utils";

@@ -5,8 +5,6 @@ import { spawn } from "node:child_process";
 import net from "node:net";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { PrismaClient } from "@prisma/client";
-import { seed } from "./test-data.mjs";
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -19,10 +17,11 @@ const freePort = () =>
 
 const port = await freePort();
 const db = await PGlite.create();
-const server = new PGLiteSocketServer({ db, port, host: "127.0.0.1" });
+// The app pools its connections, and the socket server takes only one unless told otherwise.
+const server = new PGLiteSocketServer({ db, port, host: "127.0.0.1", maxConnections: 20 });
 await server.start();
 
-const url = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable&connection_limit=1&pgbouncer=true`;
+const url = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable&connection_limit=1`;
 const env = {
   ...process.env,
   DATABASE_URL: url,
@@ -42,13 +41,14 @@ const run = (file, args, stdio = "inherit") =>
 const bins = {
   next: "node_modules/next/dist/bin/next",
   prisma: "node_modules/prisma/build/index.js",
+  "vite-node": "node_modules/vite-node/vite-node.mjs",
 };
 
-let code = await run(bins.prisma, ["db", "push", "--skip-generate"]);
+// The client is generated code that is not checked in, and `db push` no longer makes it.
+let code = await run(bins.prisma, ["generate"]);
+if (code === 0) code = await run(bins.prisma, ["db", "push"]);
+if (code === 0) code = await run(bins["vite-node"], ["-c", "vitest.config.ts", "scripts/seed-test-db.mjs"]);
 if (code === 0) {
-  const prisma = new PrismaClient({ datasourceUrl: url });
-  await seed(prisma);
-  await prisma.$disconnect();
   console.log(`Test database ready on port ${port}, with made-up data.`);
   const [command = "next", ...args] = process.argv.slice(2);
   code = await run(bins[command] ?? command, args.length || command !== "next" ? args : ["dev"]);

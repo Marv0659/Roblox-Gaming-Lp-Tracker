@@ -17,12 +17,8 @@ const run = (name, file, args) =>
 
 const generate = await run("prisma generate", "node_modules/prisma/build/index.js", ["generate"]);
 if (!generate.ok) {
-  // On Windows a running dev server locks the client's engine file.
-  if (!generate.output.includes("EPERM")) {
-    console.error(generate.output);
-    process.exit(1);
-  }
-  console.warn("Kept the existing Prisma client: a running dev server has it open. If the schema changed, stop the server and run this again.");
+  console.error(generate.output);
+  process.exit(1);
 }
 
 const results = await Promise.all([

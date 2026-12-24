@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "generated/**",
     // Other sessions' checkouts of this same project.
     ".claude/worktrees/**",
   ]),

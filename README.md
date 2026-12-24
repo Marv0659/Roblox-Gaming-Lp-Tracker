@@ -17,6 +17,8 @@ There is currently **no login** — anyone with the URL can view pages and trigg
    - `CRON_SECRET` — bearer token required by `/api/cron/sync`
 
 3. **Database**
+   The Prisma commands read `DATABASE_URL` from `.env` (see `prisma.config.ts`). The client code in `generated/` is not checked in; `npm run dev`, `build` and `check` make it.
+
    New, empty database (the first tables predate the migrations folder, so `migrate deploy` alone fails):
    ```bash
    npx prisma db push
