@@ -1,5 +1,5 @@
 // Everything that has to pass before a pull request is merged: `npm run check`.
-// GitHub runs the same command. The steps run side by side, and all of them always finish.
+// GitHub runs the same command. All the steps always finish, side by side where they can.
 import { spawn } from "node:child_process";
 
 // A database address that leads nowhere: no check may depend on, or reach, the real one.
@@ -27,10 +27,11 @@ if (!generate.ok) {
 
 const results = await Promise.all([
   run("tests", "node_modules/vitest/vitest.mjs", ["run"]),
-  run("types", "node_modules/typescript/bin/tsc", ["--noEmit", "--incremental", "false"]),
   run("lint", "node_modules/eslint/bin/eslint.js", ["."]),
   run("build", "node_modules/next/dist/bin/next", ["build"]),
 ]);
+// After the build, not next to it: the build rewrites .next/types, which the type check reads.
+results.push(await run("types", "node_modules/typescript/bin/tsc", ["--noEmit", "--incremental", "false"]));
 
 for (const r of results) if (!r.ok) console.error(`\n--- ${r.name} failed ---\n${r.output}`);
 console.log("");
