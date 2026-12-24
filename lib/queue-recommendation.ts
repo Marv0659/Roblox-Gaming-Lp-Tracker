@@ -304,20 +304,21 @@ function shortReasonFromFactors(
   label: QueueRecommendationLabel,
   factors: QueueRecommendationFactor[],
   funStats: PlayerFunStats,
-  tiltInfo: { lossStreak: number; lp7d: number },
+  tiltInfo: { lossStreak: number; lp7d: number; formGames: number },
   badChampSpam?: { warning?: string; hasBadSpam: boolean; championName?: string }
 ): string {
+  const wr20 = funStats.winrateLast20;
   if (label === "YES") {
-    const wr20 = funStats.winrateLast20;
+    const lpPart = tiltInfo.lp7d > 0 ? " and gaining LP" : "";
     if (wr20 != null && wr20 >= QUEUE_RECOMMENDATION_CONFIG.goodWinrateLast20) {
-      return `Won ${wr20.toFixed(0)}% of last 20 and gaining LP`;
+      return `Won ${wr20.toFixed(0)}% of last ${tiltInfo.formGames}${lpPart}`;
     }
-    return "Recent form is solid and LP trend is up";
+    return `Recent form is solid${lpPart}`;
   }
 
   if (label === "ABSOLUTELY_NOT") {
     if (tiltInfo.lossStreak >= QUEUE_RECOMMENDATION_CONFIG.hardTiltLosses) {
-      return `On a ${tiltInfo.lossStreak}-game loss streak after midnight`;
+      return `On a ${tiltInfo.lossStreak}-game loss streak late at night`;
     }
     return "Late-night + hard tilt detected — statistically unsafe to queue";
   }
@@ -327,13 +328,18 @@ function shortReasonFromFactors(
   }
 
   if (label === "NO") {
+    const badForm = factors.some((f) => f.type === "recent_form" && f.impact === "negative");
     if (tiltInfo.lossStreak >= QUEUE_RECOMMENDATION_CONFIG.softTiltLosses) {
-      return `Recent form is bad and you are on a ${tiltInfo.lossStreak}-game loss streak`;
+      return `${badForm ? "Recent form is bad and you are" : "You are"} on a ${tiltInfo.lossStreak}-game loss streak`;
     }
     if (tiltInfo.lp7d <= QUEUE_RECOMMENDATION_CONFIG.lpLossBad7d) {
       return `${tiltInfo.lp7d} LP over the last 7 days — maybe touch grass first`;
     }
-    return "Recent form is poor and LP trend is down";
+    if (badForm && wr20 != null) {
+      const lpPart = tiltInfo.lp7d < 0 ? " and LP trend is down" : "";
+      return `Recent form is poor (won ${wr20.toFixed(0)}% of last ${tiltInfo.formGames})${lpPart}`;
+    }
+    return factors.find((f) => f.impact === "negative")?.label ?? "Too many warning signs right now";
   }
 
   if (label === "ONLY_WITH_SUPERVISION") {
@@ -357,12 +363,11 @@ export function getQueueRecommendationForPlayer(
 
   let score = QUEUE_RECOMMENDATION_CONFIG.baseScore;
 
-  const last5Winrate = winrateLastN(matches, 5);
-  const last10Winrate = winrateLastN(matches, 10);
   const last20Winrate = winrateLastN(
     matches,
     QUEUE_RECOMMENDATION_CONFIG.recentGamesForForm
   );
+  const formGames = Math.min(QUEUE_RECOMMENDATION_CONFIG.recentGamesForForm, totalGames);
 
   if (
     last20Winrate != null &&
@@ -372,14 +377,14 @@ export function getQueueRecommendationForPlayer(
       score += QUEUE_RECOMMENDATION_CONFIG.scoreBonusGoodForm;
       factors.push({
         type: "recent_form",
-        label: `Hot recent form (${last20Winrate.toFixed(0)}% over last 20)`,
+        label: `Hot recent form (${last20Winrate.toFixed(0)}% over last ${formGames})`,
         impact: "positive",
       });
     } else if (last20Winrate <= QUEUE_RECOMMENDATION_CONFIG.badWinrateLast20) {
       score -= QUEUE_RECOMMENDATION_CONFIG.scorePenaltyBadForm;
       factors.push({
         type: "recent_form",
-        label: `Cold recent form (${last20Winrate.toFixed(0)}% over last 20)`,
+        label: `Cold recent form (${last20Winrate.toFixed(0)}% over last ${formGames})`,
         impact: "negative",
       });
     }
@@ -430,7 +435,7 @@ export function getQueueRecommendationForPlayer(
   if (lateNightPattern.hasPattern && isLateNightNow) {
     score -= QUEUE_RECOMMENDATION_CONFIG.scorePenaltyLateNight;
     warningTags.push("Late-night danger");
-    queueCurfewWarning = "You are statistically a public risk after 23:30";
+    queueCurfewWarning = `You are statistically a public risk after ${config.lateNightStartHour}:00`;
     factors.push({
       type: "late_night",
       label: "Historically worse performance in late-night games",
@@ -490,7 +495,7 @@ export function getQueueRecommendationForPlayer(
     label,
     factors,
     fun,
-    { lossStreak: fun.currentLossStreak, lp7d: fun.lpGained7d },
+    { lossStreak: fun.currentLossStreak, lp7d: fun.lpGained7d, formGames },
     badChampSpam
   );
 
