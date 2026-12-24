@@ -61,7 +61,7 @@ DATABASE_URL="postgresql://admin:password@localhost:5432/roblox-gaming-tracker?s
 - default — syncs every player (can take minutes; needs a long timeout)
 - `?mode=step` — syncs one player per request, rotating through the roster (fits a 30s timeout). A player that fails is skipped until the next round.
 
-Production uses a [cron-job.org](https://cron-job.org) job that calls `?mode=step`. If recaps go empty, check that the job is still enabled.
+Production uses a [cron-job.org](https://cron-job.org) job that calls `?mode=step`. If no automatic sync has worked for an hour, every page shows a warning; check that the job is still enabled.
 
 Every run is recorded in the `SyncLog` table (kept for 30 days) and the latest runs are shown on the Settings page.
 
