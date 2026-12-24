@@ -12,6 +12,7 @@ import {
   getLastSnapshotsBefore,
   type RankedQueueType,
 } from "@/lib/leaderboard";
+import { startOfAppDay } from "@/lib/utils";
 
 // ------------ Session window ------------
 export type SessionWindowPreset = "today" | "last24h";
@@ -26,8 +27,7 @@ export function getSessionWindow(preset: SessionWindowPreset): SessionWindow {
   const end = new Date();
   let start: Date;
   if (preset === "today") {
-    start = new Date(end);
-    start.setHours(0, 0, 0, 0);
+    start = startOfAppDay(end);
   } else {
     start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
   }

@@ -10,6 +10,7 @@ import {
   withoutRemakes,
   winrateLastN,
 } from "@/lib/derived-stats";
+import { appHour } from "@/lib/utils";
 
 // ------------ Tunable thresholds / weights (single source of truth) ------------
 
@@ -146,7 +147,7 @@ function toMatchInputFromRecent(
 }
 
 function isLateNight(date: Date, config: QueueRecommendationConfig): boolean {
-  const h = date.getHours();
+  const h = appHour(date);
   if (config.lateNightStartHour <= config.lateNightEndHour) {
     return h >= config.lateNightStartHour && h < config.lateNightEndHour;
   }
