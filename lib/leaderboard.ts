@@ -3,7 +3,7 @@
  * Extension: add date range filtering for LP gain/loss over timeframe.
  */
 
-import type { RankSnapshot } from "@prisma/client";
+import type { MatchPlayer, MatchTeam, RankSnapshot } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 export const SOLO_QUEUE = "RANKED_SOLO_5x5";
@@ -263,6 +263,9 @@ export interface MatchDetailParticipant {
   gold: number;
   damageDealt: number;
   visionScore: number;
+  teamPosition: string | null;
+  opponentChampionId: number | null;
+  opponentChampionName: string | null;
 }
 
 export interface MatchDetail {
@@ -272,6 +275,9 @@ export interface MatchDetail {
   gameDuration: number;
   queueId: number;
   participants: MatchDetailParticipant[];
+  /** All 10 players and both teams; empty on matches synced before they were saved. */
+  players: Omit<MatchPlayer, "matchId">[];
+  teams: Omit<MatchTeam, "matchId">[];
 }
 
 /** Get one match by our DB id (cuid) with all tracked participants. */
@@ -282,6 +288,8 @@ export async function getMatchDetail(matchId: string): Promise<MatchDetail | nul
       participants: {
         include: { trackedPlayer: true },
       },
+      players: true,
+      teams: true,
     },
   });
   if (!match) return null;
@@ -305,7 +313,12 @@ export async function getMatchDetail(matchId: string): Promise<MatchDetail | nul
       gold: p.gold,
       damageDealt: p.damageDealt,
       visionScore: p.visionScore,
+      teamPosition: p.teamPosition,
+      opponentChampionId: p.opponentChampionId,
+      opponentChampionName: p.opponentChampionName,
     })),
+    players: match.players,
+    teams: match.teams,
   };
 }
 

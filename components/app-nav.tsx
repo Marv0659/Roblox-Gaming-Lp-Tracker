@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ChevronDown, Menu, Trophy, UserRound } from "lucide-react";
+import { Activity, ChevronDown, Menu, Swords, Trophy, UserRound } from "lucide-react";
 import { Popover } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { SyncAllButton } from "@/app/(dashboard)/players/sync-all-button";
@@ -18,8 +18,9 @@ function StairsIcon({ className }: { className?: string }) {
 }
 
 /** Main sections. A section with several pages shows them as a second row of tabs. */
-const SECTIONS = [
+const SECTIONS: { label: string; icon: ComponentType<{ className?: string }>; pages: { href: string; label: string }[]; also?: string }[] = [
   { label: "Ladder", icon: StairsIcon, pages: [{ href: "/dashboard", label: "Ladder" }] },
+  { label: "Games", icon: Swords, pages: [{ href: "/games", label: "Games" }], also: "/matches" },
   {
     label: "Players",
     icon: UserRound,
@@ -52,6 +53,9 @@ const SECTIONS = [
 const sectionHref = (s: (typeof SECTIONS)[number]) => (s.label === "Recap" ? "/recap" : s.pages[0].href);
 
 const isUnder = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+const inSection = (pathname: string, s: (typeof SECTIONS)[number]) =>
+  s.pages.some((p) => isUnder(pathname, p.href)) || (s.also != null && isUnder(pathname, s.also));
 
 function Logo() {
   return (
@@ -108,7 +112,7 @@ function AppMenu({ lastSyncLabel, playersLabel }: { lastSyncLabel: string; playe
 
 export function AppHeader({ lastSyncLabel, playersLabel }: { lastSyncLabel: string; playersLabel: string }) {
   const pathname = usePathname();
-  const section = SECTIONS.find((s) => s.pages.some((p) => isUnder(pathname, p.href)));
+  const section = SECTIONS.find((s) => inSection(pathname, s));
   const tabs = section && section.pages.length > 1 && section.pages.some((p) => p.href === pathname) ? section.pages : null;
 
   return (
@@ -167,10 +171,10 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),12px)] z-30 grid grid-cols-4 rounded-[28px] border border-border bg-surface-2 p-1 md:hidden"
+      className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),12px)] z-30 grid grid-cols-5 rounded-[28px] border border-border bg-surface-2 p-1 md:hidden"
     >
       {SECTIONS.map((s) => {
-        const active = s.pages.some((p) => isUnder(pathname, p.href));
+        const active = inSection(pathname, s);
         return (
           <Link
             key={s.label}
