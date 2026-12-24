@@ -7,7 +7,7 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getAccountByRiotId } from "./account";
+import { getAccountByPuuid, getAccountByRiotId } from "./account";
 import { RiotApiError } from "./client";
 import { getLeagueEntriesByPuuid } from "./league";
 import { getMatchIdsByPuuid, getMatchById } from "./match";
@@ -367,13 +367,34 @@ export async function syncMatchesForPlayer(
   return { matchesAdded, complete: pending.length <= maxDownloads };
 }
 
+/**
+ * Stores a changed Riot ID (name or tag). Never throws: a failed lookup, or an account Riot can't
+ * find, keeps the name we have and must not stop ranks and matches from syncing.
+ */
+async function refreshRiotId(player: {
+  id: string;
+  puuid: string;
+  routingRegion: string;
+  gameName: string;
+  tagLine: string;
+}): Promise<void> {
+  try {
+    const { gameName, tagLine } = await getAccountByPuuid(player.routingRegion, player.puuid);
+    if (!gameName || !tagLine) return;
+    if (gameName === player.gameName && tagLine === player.tagLine) return;
+    await prisma.trackedPlayer.update({ where: { id: player.id }, data: { gameName, tagLine } });
+  } catch (e) {
+    console.warn(`Could not check the Riot ID of ${player.gameName}#${player.tagLine}`, e);
+  }
+}
+
 export type SyncPlayerOptions = {
   /** Match details to download at most in this run (default 40). The next run continues. */
   maxDownloads?: number;
 };
 
 /**
- * Full sync for a tracked player: ranked + matches since the last completed sync.
+ * Full sync for a tracked player: Riot ID, ranked + matches since the last completed sync.
  * `lastSyncedAt` is the sync position: it only moves (to this run's start) once every listed game
  * is stored. Don't derive it from stored games: a teammate's sync also stores this player's games,
  * which would skip everything older that isn't stored yet.
@@ -386,6 +407,7 @@ export async function syncPlayer(
   const player = await prisma.trackedPlayer.findUnique({ where: { id: trackedPlayerId } });
   if (!player) throw new Error("Tracked player not found");
 
+  await refreshRiotId(player);
   await syncRankedForPlayer(trackedPlayerId);
   const result = await syncMatchesForPlayer(player, player.lastSyncedAt, opts?.maxDownloads ?? 40);
   if (result.complete) {
