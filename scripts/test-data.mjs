@@ -79,6 +79,11 @@ export async function seed(prisma) {
     });
   }
 
+  // Automatic sync that works, or every page would warn that it has stopped.
+  await prisma.syncLog.create({
+    data: { trigger: "CRON_STEP", ok: true, playersSynced: 1, startedAt: new Date(now), finishedAt: new Date(now) },
+  });
+
   // Games: two friends in each. The oldest third has no full roster, like real older games.
   for (let g = 0; g < GAMES; g++) {
     const win = g % 3 !== 0;

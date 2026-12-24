@@ -1,5 +1,6 @@
 import { DashboardShell } from "@/components/dashboard-shell";
 import { prisma } from "@/lib/db";
+import { getSyncWarning } from "@/lib/sync/health";
 import { formatShortDate, formatTime } from "@/lib/utils";
 
 async function getSyncInfo(): Promise<{ lastSyncLabel: string; playersLabel: string }> {
@@ -19,5 +20,6 @@ async function getSyncInfo(): Promise<{ lastSyncLabel: string; playersLabel: str
 export default async function DashboardLayout({
   children,
 }: { children: React.ReactNode }) {
-  return <DashboardShell {...await getSyncInfo()}>{children}</DashboardShell>;
+  const [info, syncWarning] = await Promise.all([getSyncInfo(), getSyncWarning()]);
+  return <DashboardShell {...info} syncWarning={syncWarning}>{children}</DashboardShell>;
 }
