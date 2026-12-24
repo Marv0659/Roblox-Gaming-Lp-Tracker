@@ -1,4 +1,4 @@
-# RobloxGamingTracker
+# Dethrone
 
 A private League of Legends ranked tracker for a friends-only leaderboard. Built with Next.js (App Router), TypeScript, Tailwind, PostgreSQL and Prisma.
 

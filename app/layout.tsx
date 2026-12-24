@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LP Tracker",
-  description: "Friends-only gaming tracker",
+  title: "Dethrone",
+  description: "Who is on top, and who is about to knock them off. Our private ranked ladder.",
 };
 
 export const viewport = {
