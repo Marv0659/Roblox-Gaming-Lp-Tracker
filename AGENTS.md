@@ -9,6 +9,7 @@ A private League of Legends ranked tracker for about 15 friends in Denmark. The 
 - `.env` in the main folder points at the real, live database. `npm run dev` and most Prisma commands use it, so syncing or adding a player there changes real data. Ask the owner before anything that writes to it, including migrations.
 - A migration has to be applied to the live database before the code that needs it is merged, or syncs fail in between.
 - Rank order, the two ranked queues and the remake rule live in `lib/league.ts`. Use it instead of writing `420`, `"RANKED_SOLO_5x5"` or a tier list again.
+- Pages keep database results until the next sync (`lib/cache.ts`). Anything new that writes to the database from the app must call `clearCache()`, or the change takes up to 15 minutes to show.
 - One fix or feature per pull request, on its own branch. Several sessions often work at once, so stay within the files your task needs.
 
 ## Decisions already made
