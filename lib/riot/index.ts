@@ -33,7 +33,7 @@ import type {
   ParticipantDto,
   AddPlayerInput,
 } from "@/types/riot";
-import { FLEX_QUEUE_ID, isRankedQueueId, SOLO_QUEUE_ID } from "@/lib/league";
+import { FLEX_QUEUE_ID, isRankedQueueId, RANKED_QUEUE_IDS, SOLO_QUEUE_ID } from "@/lib/league";
 
 /**
  * High-level Riot API helpers for server-side use.
@@ -186,6 +186,14 @@ function participantData(trackedPlayerId: string, p: ParticipantDto, match: Matc
     gold: p.goldEarned,
     damageDealt: p.totalDamageDealtToChampions,
     visionScore: p.visionScore,
+  };
+}
+
+/** The whole lobby, in place of whatever the stored match had. */
+function replaceRoster(match: MatchDto) {
+  return {
+    players: { deleteMany: {}, create: matchPlayerRows(match) },
+    teams: { deleteMany: {}, create: matchTeamRows(match) },
   };
 }
 
@@ -348,8 +356,7 @@ export async function syncMatchesForPlayer(
       where: { id: existing.id },
       data: {
         ...matchFields,
-        players: { deleteMany: {}, create: matchPlayerRows(matchDto) },
-        teams: { deleteMany: {}, create: matchTeamRows(matchDto) },
+        ...replaceRoster(matchDto),
         ...(missing.length > 0
           ? {
               participants: {
@@ -363,6 +370,64 @@ export async function syncMatchesForPlayer(
     });
   }
   return { matchesAdded, complete: pending.length <= maxDownloads };
+}
+
+// ---- Filling in older games ----
+
+const WITHOUT_DETAILS = {
+  queueId: { in: [...RANKED_QUEUE_IDS] },
+  // Without a tracked player there is nobody to fill in, and no region to ask.
+  participants: { some: {} },
+  OR: [{ players: { none: {} } }, { participants: { some: { extendedStats: false } } }],
+} satisfies Prisma.MatchWhereInput;
+
+/** Stored ranked games without the full lobby, or with a player without the extended stats. Newest first. */
+export async function findMatchesWithoutDetails() {
+  return prisma.match.findMany({
+    where: WITHOUT_DETAILS,
+    orderBy: { gameStartAt: "desc" },
+    select: {
+      id: true,
+      riotMatchId: true,
+      gameStartAt: true,
+      _count: { select: { players: true } },
+      participants: {
+        select: { id: true, extendedStats: true, trackedPlayer: { select: { puuid: true, routingRegion: true } } },
+      },
+    },
+  });
+}
+
+export type MatchWithoutDetails = Awaited<ReturnType<typeof findMatchesWithoutDetails>>[number];
+
+/**
+ * Downloads a stored game again and fills in only what it lacks: the lobby (MatchPlayer,
+ * MatchTeam) and the extended stats of its tracked players. Everything already saved stays as
+ * it is. "gone" when Riot no longer has the game.
+ */
+export async function fillMatchDetails(
+  stored: MatchWithoutDetails
+): Promise<"gone" | { playersFilled: number; playersNotFound: number }> {
+  let match: MatchDto;
+  try {
+    match = await getMatchById(stored.participants[0].trackedPlayer.routingRegion, stored.riotMatchId);
+  } catch (e) {
+    if (e instanceof RiotApiError && e.status === 404) return "gone";
+    throw e;
+  }
+
+  const lacking = stored.participants.filter((p) => !p.extendedStats);
+  const updates = lacking.flatMap(({ id, trackedPlayer }) => {
+    const p = match.info.participants.find((x) => x.puuid === trackedPlayer.puuid);
+    return p ? [{ where: { id }, data: extendedParticipantFields(p, match) }] : [];
+  });
+  const data: Prisma.MatchUpdateInput = {
+    ...(stored._count.players === 0 && replaceRoster(match)),
+    ...(updates.length > 0 && { participants: { update: updates } }),
+  };
+  // One update, so a game is filled in completely or not at all.
+  if (Object.keys(data).length > 0) await prisma.match.update({ where: { id: stored.id }, data });
+  return { playersFilled: updates.length, playersNotFound: lacking.length - updates.length };
 }
 
 /**

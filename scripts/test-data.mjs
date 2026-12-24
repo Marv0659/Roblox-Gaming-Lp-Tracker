@@ -115,6 +115,11 @@ export async function seed(prisma) {
             teamId: 100,
             win,
             ...stats(slot),
+            // Missing on the oldest third too. No deaths means no time dead.
+            ...(g < (GAMES * 2) / 3 && {
+              extendedStats: true,
+              timeSpentDead: stats(slot).deaths * (22 + ((g * 5 + f * 7) % 25)),
+            }),
           })),
         },
         ...(g < (GAMES * 2) / 3 && {
