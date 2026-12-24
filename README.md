@@ -59,7 +59,7 @@ Every run is recorded in the `SyncLog` table (kept for 30 days) and the latest r
 
 Manual syncs (one player, or "Sync all") are throttled to one per 2 minutes.
 
-Manual syncs of a single player are throttled to one per `MANUAL_SYNC_COOLDOWN_MS` (2 minutes).
+`npm run backfill` reports ranked games that are missing from the database; `npm run backfill -- --apply` stores them.
 
 ## Project structure
 
